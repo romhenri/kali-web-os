@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { BootSplash } from "@/components/boot-splash/BootSplash";
+import { FilesHydration } from "@/components/files/FilesHydration";
 import { ApplicationLauncher } from "@/components/launcher/ApplicationLauncher";
+import { FavoritesHydration } from "@/components/settings/FavoritesHydration";
 import { SettingsHydration } from "@/components/settings/SettingsHydration";
 import { Taskbar } from "@/components/taskbar/Taskbar";
 import { WindowManagerHydration } from "@/components/window-manager/WindowManagerHydration";
@@ -11,6 +13,7 @@ import { WindowsLayer } from "@/components/window-manager/WindowsLayer";
 import type { SiteContent } from "@/lib/content/types";
 import { ACCENTS } from "@/lib/settings/accents";
 import { useSettingsStore } from "@/lib/settings/store";
+import { ClipboardCapture } from "./ClipboardCapture";
 import { DesktopIconGrid } from "./DesktopIconGrid";
 import { Wallpaper } from "./Wallpaper";
 
@@ -53,6 +56,9 @@ export function Desktop({ content }: DesktopProps) {
       <Wallpaper />
       <WindowManagerHydration />
       <SettingsHydration />
+      <FavoritesHydration />
+      <FilesHydration />
+      <ClipboardCapture />
       <WindowManagerKeyboard />
       <DesktopIconGrid />
       <WindowsLayer content={content} />

@@ -1,0 +1,132 @@
+import { DOLPHIN_FOLDER_TREE, type DolphinFileRef, type DolphinFolder } from "@/lib/apps/dolphin-files";
+import type { IconId } from "@/lib/icons/registry";
+
+/**
+ * Identity scheme for everything the selection system can trash. Desktop
+ * shortcuts and Dolphin folders are *distinct* items even when they share a
+ * name — trashing the "Documents" desktop shortcut only removes the shortcut,
+ * not the folder Dolphin browses (and vice versa), matching how a real
+ * desktop treats a shortcut and its target.
+ */
+export type DesktopItemId = "desktop:home" | "desktop:documents" | "desktop:trash" | "desktop:kali-txt";
+export type FolderItemId = `folder:${Exclude<DolphinFolder, "root">}`;
+export type FileItemId = "file:resume" | `file:project:${string}` | `file:experience:${string}`;
+export type FsItemId = DesktopItemId | FolderItemId | FileItemId;
+
+/**
+ * The two ways an item can be gone: `trashedIds` sit in the Trash folder and
+ * can be restored; `destroyedIds` are permanently deleted (Empty Trash, or
+ * trashing the Trash folder itself — it can't contain itself, so deleting it
+ * destroys it and everything in it). Order of `trashedIds` is deletion order,
+ * which is what the Trash folder lists.
+ */
+export interface FsState {
+  trashedIds: FsItemId[];
+  destroyedIds: FsItemId[];
+}
+
+export const EMPTY_FS_STATE: FsState = { trashedIds: [], destroyedIds: [] };
+
+/** The trashable item standing for a file Dolphin lists. */
+export function fileItemIdForRef(ref: DolphinFileRef): FileItemId {
+  if (ref.kind === "resume") return "file:resume";
+  return ref.kind === "project" ? `file:project:${ref.slug}` : `file:experience:${ref.slug}`;
+}
+
+/** The trashable item standing for a Dolphin folder; root (Home) has none and can never be gone. */
+export function folderItemId(folder: DolphinFolder): FolderItemId | null {
+  return folder === "root" ? null : `folder:${folder}`;
+}
+
+/**
+ * Containment ancestry, derived from the same DOLPHIN_FOLDER_TREE Dolphin
+ * navigates — a folder's parent item is its tree parent (null once the parent
+ * is root), a file's parent is the folder that lists it, and desktop
+ * shortcuts float free at the top level.
+ */
+export function fsItemParent(id: FsItemId): FsItemId | null {
+  if (id.startsWith("folder:")) {
+    const folder = id.slice("folder:".length) as Exclude<DolphinFolder, "root">;
+    return folderItemId(DOLPHIN_FOLDER_TREE[folder].parent ?? "root");
+  }
+  if (id === "file:resume") return "folder:documents";
+  if (id.startsWith("file:project:")) return "folder:projects";
+  if (id.startsWith("file:experience:")) return "folder:experience";
+  return null;
+}
+
+/** True when the item — or any folder containing it — is trashed or destroyed. */
+export function isFsItemGone(id: FsItemId, state: FsState): boolean {
+  let current: FsItemId | null = id;
+  while (current) {
+    if (state.trashedIds.includes(current) || state.destroyedIds.includes(current)) return true;
+    current = fsItemParent(current);
+  }
+  return false;
+}
+
+export function isFolderVisible(folder: DolphinFolder, state: FsState): boolean {
+  const itemId = folderItemId(folder);
+  return itemId === null || !isFsItemGone(itemId, state);
+}
+
+/**
+ * Where a Dolphin window lands when the folder it's viewing (or one of that
+ * folder's ancestors) gets trashed: the closest ancestor that still exists,
+ * bottoming out at root, which is undeletable.
+ */
+export function nearestVisibleFolder(folder: DolphinFolder, state: FsState): DolphinFolder {
+  let current: DolphinFolder = folder;
+  while (!isFolderVisible(current, state)) {
+    current = DOLPHIN_FOLDER_TREE[current].parent ?? "root";
+  }
+  return current;
+}
+
+export interface TrashEntry {
+  id: FsItemId;
+  label: string;
+  icon: IconId;
+}
+
+function trashLabel(id: FsItemId): string {
+  if (id === "desktop:home") return "Home";
+  if (id === "desktop:documents") return "Documents";
+  if (id === "desktop:trash") return "Trash";
+  if (id === "desktop:kali-txt") return "kali.txt";
+  if (id === "file:resume") return "resume.pdf";
+  if (id.startsWith("file:project:")) return `${id.slice("file:project:".length)}.md`;
+  if (id.startsWith("file:experience:")) return `${id.slice("file:experience:".length)}.md`;
+  const folder = id.slice("folder:".length) as Exclude<DolphinFolder, "root">;
+  return DOLPHIN_FOLDER_TREE[folder].label;
+}
+
+function trashIcon(id: FsItemId): IconId {
+  if (id === "desktop:home") return "home";
+  if (id === "desktop:trash") return "trash";
+  if (id === "desktop:kali-txt") return "terminal";
+  if (id === "desktop:documents" || id.startsWith("folder:")) return "documents";
+  return "kate";
+}
+
+/** True when a folder above the item is permanently gone, making the item unrecoverable. */
+function hasDestroyedAncestor(id: FsItemId, state: FsState): boolean {
+  let current = fsItemParent(id);
+  while (current) {
+    if (state.destroyedIds.includes(current)) return true;
+    current = fsItemParent(current);
+  }
+  return false;
+}
+
+/**
+ * What the Trash folder shows: every trashed item, in deletion order —
+ * except items whose containing folder was destroyed, for which Restore
+ * could never bring anything back. (A merely *trashed* ancestor keeps the
+ * item listed: restoring the folder revives its contents.)
+ */
+export function listTrashEntries(state: FsState): TrashEntry[] {
+  return state.trashedIds
+    .filter((id) => !hasDestroyedAncestor(id, state))
+    .map((id) => ({ id, label: trashLabel(id), icon: trashIcon(id) }));
+}

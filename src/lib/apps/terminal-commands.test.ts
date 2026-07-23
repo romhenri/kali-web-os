@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { KALI_BANNER_LINES } from "./kali-banner";
 import { runTerminalCommand } from "./terminal-commands";
 import type { SiteContent } from "@/lib/content/types";
 
@@ -28,6 +29,10 @@ describe("runTerminalCommand", () => {
     expect(runTerminalCommand("cat resume.txt", content).output).toEqual(["Resume line"]);
   });
 
+  it("cat kali.txt prints the Kali banner", () => {
+    expect(runTerminalCommand("cat kali.txt", content).output).toEqual(KALI_BANNER_LINES);
+  });
+
   it("ls projects/ lists every project slug", () => {
     expect(runTerminalCommand("ls projects/", content).output).toEqual(["alpha.md  beta.md"]);
   });
@@ -38,6 +43,12 @@ describe("runTerminalCommand", () => {
 
   it("help lists the available commands", () => {
     expect(runTerminalCommand("help", content).output.length).toBeGreaterThan(0);
+  });
+
+  it("sudo timeshift --restore signals a file-system factory reset", () => {
+    const result = runTerminalCommand("sudo timeshift --restore", content);
+    expect(result.resetFiles).toBe(true);
+    expect(result.output.length).toBeGreaterThan(0);
   });
 
   it("an unrecognized command reports command not found", () => {
