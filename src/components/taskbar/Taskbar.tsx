@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useWindowManagerStore } from "@/lib/window-manager/store";
 import { APP_DEFINITIONS } from "@/lib/apps/registry";
-import { ALL_APP_IDS } from "@/lib/window-manager/types";
+import { accentRgba } from "@/lib/settings/accents";
+import type { AppId } from "@/lib/window-manager/types";
 import { SystemTray } from "./SystemTray";
 import { TaskbarEntry } from "./TaskbarEntry";
 
@@ -16,21 +17,32 @@ export function Taskbar({ launcherSlot }: TaskbarProps) {
   const openApps = APP_DEFINITIONS.filter((app) => windows[app.id].isOpen);
   const hasOpenApps = openApps.length > 0;
 
+  // Tracks exactly which windows THIS toggle minimized, so restoring only
+  // brings those back — not every open window (which could wrongly un-minimize
+  // ones the visitor had already minimized by hand before pressing this).
+  const [hiddenByShowDesktop, setHiddenByShowDesktop] = useState<AppId[]>([]);
+
   function toggleShowDesktop() {
     const store = useWindowManagerStore.getState();
-    const currentlyVisible = ALL_APP_IDS.filter(
-      (id) => store.windows[id].isOpen && !store.windows[id].isMinimized,
-    );
 
-    if (currentlyVisible.length > 0) {
-      currentlyVisible.forEach((id) => store.minimizeWindow(id));
-    } else {
-      openApps.forEach((app) => store.focusWindow(app.id));
+    if (hiddenByShowDesktop.length > 0) {
+      hiddenByShowDesktop.forEach((id) => store.focusWindow(id));
+      setHiddenByShowDesktop([]);
+      return;
     }
+
+    const currentlyVisible = openApps
+      .map((app) => app.id)
+      .filter((id) => !store.windows[id].isMinimized);
+    currentlyVisible.forEach((id) => store.minimizeWindow(id));
+    setHiddenByShowDesktop(currentlyVisible);
   }
 
   return (
-    <div className="absolute right-0 bottom-0 left-0 z-40 flex h-10 items-center justify-between border-t border-cyan-400/20 bg-[#111319]/95 px-2 backdrop-blur">
+    <div
+      style={{ borderTopColor: accentRgba(0.2) }}
+      className="absolute right-0 bottom-0 left-0 z-40 flex h-10 items-center justify-between border-t bg-[#111319]/95 px-2 backdrop-blur"
+    >
       <div className="flex items-center gap-2">
         {launcherSlot}
         <div className="flex items-center gap-1">
@@ -47,7 +59,8 @@ export function Taskbar({ launcherSlot }: TaskbarProps) {
           disabled={!hasOpenApps}
           aria-label="Show Desktop"
           title="Show Desktop"
-          className="h-6 w-3 rounded-sm border border-cyan-400/30 hover:bg-white/10 disabled:opacity-30"
+          style={{ borderColor: accentRgba(0.3) }}
+          className="h-6 w-3 rounded-sm border hover:bg-white/10 disabled:opacity-30"
         />
         <SystemTray />
       </div>

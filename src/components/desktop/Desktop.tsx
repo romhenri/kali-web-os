@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { BootSplash } from "@/components/boot-splash/BootSplash";
 import { ApplicationLauncher } from "@/components/launcher/ApplicationLauncher";
+import { SettingsHydration } from "@/components/settings/SettingsHydration";
 import { Taskbar } from "@/components/taskbar/Taskbar";
 import { WindowManagerHydration } from "@/components/window-manager/WindowManagerHydration";
 import { WindowManagerKeyboard } from "@/components/window-manager/WindowManagerKeyboard";
 import { WindowsLayer } from "@/components/window-manager/WindowsLayer";
 import type { SiteContent } from "@/lib/content/types";
+import { ACCENTS } from "@/lib/settings/accents";
+import { useSettingsStore } from "@/lib/settings/store";
 import { DesktopIconGrid } from "./DesktopIconGrid";
 import { Wallpaper } from "./Wallpaper";
 
@@ -22,6 +25,7 @@ export function Desktop({ content }: DesktopProps) {
   // the client's very first render identical (both show nothing) so there's
   // no hydration mismatch; the real answer only exists client-side anyway.
   const [showSplash, setShowSplash] = useState<boolean | null>(null);
+  const accent = useSettingsStore((state) => state.accent);
 
   useEffect(() => {
     // Reading sessionStorage (an external system) is exactly what an effect
@@ -39,10 +43,16 @@ export function Desktop({ content }: DesktopProps) {
   if (showSplash === null) return null;
   if (showSplash) return <BootSplash onComplete={completeBoot} />;
 
+  const accentVars = {
+    "--accent": ACCENTS[accent].hex,
+    "--accent-rgb": ACCENTS[accent].rgb,
+  } as CSSProperties;
+
   return (
-    <div className="relative h-screen w-full overflow-hidden">
+    <div className="relative h-screen w-full overflow-hidden" style={accentVars}>
       <Wallpaper />
       <WindowManagerHydration />
+      <SettingsHydration />
       <WindowManagerKeyboard />
       <DesktopIconGrid />
       <WindowsLayer content={content} />

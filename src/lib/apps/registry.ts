@@ -75,6 +75,12 @@ export const APP_DEFINITIONS: AppDefinition[] = [
     icon: "metasploit",
     category: "Exploitation Tools",
   },
+  {
+    id: "settings",
+    title: "System Settings",
+    icon: "settings",
+    category: "Post Exploitation",
+  },
 ];
 
 export function getAppDefinition(id: AppId): AppDefinition | undefined {

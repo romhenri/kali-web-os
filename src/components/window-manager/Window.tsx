@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Rnd } from "react-rnd";
+import { accentRgba } from "@/lib/settings/accents";
 import { useWindowManagerStore } from "@/lib/window-manager/store";
 import type { AppId } from "@/lib/window-manager/types";
 
@@ -58,8 +59,9 @@ export function Window({ appId, title, icon, children }: WindowProps) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.15 }}
+            style={isFocused ? { borderColor: accentRgba(0.6) } : undefined}
             className={`flex h-full w-full flex-col overflow-hidden rounded-md border ${
-              isFocused ? "border-cyan-400/60" : "border-white/10"
+              isFocused ? "" : "border-white/10"
             } bg-[#111319] shadow-2xl`}
           >
             <div className="kalei-window-titlebar flex cursor-move items-center justify-between gap-2 bg-[#1a1a2e] px-2 py-1 text-sm text-cyan-100 select-none">
@@ -72,7 +74,8 @@ export function Window({ appId, title, icon, children }: WindowProps) {
                   type="button"
                   aria-label="Minimize"
                   onClick={() => minimizeWindow(appId)}
-                  className="h-4 w-4 rounded-sm border border-cyan-100/40 text-[10px] leading-none hover:bg-white/10"
+                  style={{ borderColor: accentRgba(0.4) }}
+                  className="h-4 w-4 rounded-sm border text-[10px] leading-none hover:bg-white/10"
                 >
                   _
                 </button>
@@ -82,7 +85,8 @@ export function Window({ appId, title, icon, children }: WindowProps) {
                   onClick={() =>
                     windowState.isMaximized ? restoreWindow(appId) : maximizeWindow(appId)
                   }
-                  className="h-4 w-4 rounded-sm border border-cyan-100/40 text-[10px] leading-none hover:bg-white/10"
+                  style={{ borderColor: accentRgba(0.4) }}
+                  className="h-4 w-4 rounded-sm border text-[10px] leading-none hover:bg-white/10"
                 >
                   {windowState.isMaximized ? "❐" : "□"}
                 </button>

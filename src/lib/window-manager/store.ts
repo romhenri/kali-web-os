@@ -1,5 +1,6 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { createSsrSafeJSONStorage } from "@/lib/persistence/ssr-safe-storage";
 import { getOpenAppIdsByZIndex } from "./focus-cycle";
 import { ALL_APP_IDS, type AppId, type Position, type Size, type WindowState, type WindowsRecord } from "./types";
 
@@ -71,19 +72,7 @@ export interface WindowManagerState {
   resizeWindow: (appId: AppId, size: Size) => void;
 }
 
-const ssrSafeStorage = createJSONStorage<Pick<WindowManagerState, "windows" | "focusedAppId">>(
-  () => ({
-    getItem: (name) => (typeof window === "undefined" ? null : window.localStorage.getItem(name)),
-    setItem: (name, value) => {
-      if (typeof window === "undefined") return;
-      window.localStorage.setItem(name, value);
-    },
-    removeItem: (name) => {
-      if (typeof window === "undefined") return;
-      window.localStorage.removeItem(name);
-    },
-  }),
-);
+const ssrSafeStorage = createSsrSafeJSONStorage<Pick<WindowManagerState, "windows" | "focusedAppId">>();
 
 export const useWindowManagerStore = create<WindowManagerState>()(
   persist(

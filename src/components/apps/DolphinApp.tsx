@@ -2,36 +2,19 @@
 
 import { useState } from "react";
 import { AppIcon } from "@/components/icons";
-import { openKateWithFile, type KateFileRef } from "@/lib/apps/kate-store";
+import { listDolphinFiles, type DolphinFolder } from "@/lib/apps/dolphin-files";
+import { openKateWithFile } from "@/lib/apps/kate-store";
 import type { SiteContent } from "@/lib/content/types";
-
-interface DolphinFile {
-  name: string;
-  fileRef: KateFileRef;
-}
-
-type Folder = "root" | "projects" | "experience";
 
 interface DolphinAppProps {
   content: SiteContent;
 }
 
 export function DolphinApp({ content }: DolphinAppProps) {
-  const [folder, setFolder] = useState<Folder>("root");
+  const [folder, setFolder] = useState<DolphinFolder>("root");
+  const filesByFolder = listDolphinFiles(content);
 
-  const filesByFolder: Record<Folder, DolphinFile[]> = {
-    root: [{ name: "resume.pdf", fileRef: { kind: "resume" } }],
-    projects: content.projects.map((project) => ({
-      name: `${project.slug}.md`,
-      fileRef: { kind: "project", slug: project.slug },
-    })),
-    experience: content.experience.map((entry) => ({
-      name: `${entry.slug}.md`,
-      fileRef: { kind: "experience", slug: entry.slug },
-    })),
-  };
-
-  const folders: { id: Folder; label: string }[] =
+  const folders: { id: DolphinFolder; label: string }[] =
     folder === "root"
       ? [
           { id: "projects", label: "projects" },
