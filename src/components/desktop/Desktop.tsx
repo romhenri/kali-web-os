@@ -7,12 +7,17 @@ import { Taskbar } from "@/components/taskbar/Taskbar";
 import { WindowManagerHydration } from "@/components/window-manager/WindowManagerHydration";
 import { WindowManagerKeyboard } from "@/components/window-manager/WindowManagerKeyboard";
 import { WindowsLayer } from "@/components/window-manager/WindowsLayer";
+import type { SiteContent } from "@/lib/content/types";
 import { DesktopIconGrid } from "./DesktopIconGrid";
 import { Wallpaper } from "./Wallpaper";
 
 const BOOT_SPLASH_SESSION_KEY = "kalei:boot-splash-seen";
 
-export function Desktop() {
+interface DesktopProps {
+  content: SiteContent;
+}
+
+export function Desktop({ content }: DesktopProps) {
   // null = "haven't checked sessionStorage yet" — keeps the server render and
   // the client's very first render identical (both show nothing) so there's
   // no hydration mismatch; the real answer only exists client-side anyway.
@@ -40,7 +45,7 @@ export function Desktop() {
       <WindowManagerHydration />
       <WindowManagerKeyboard />
       <DesktopIconGrid />
-      <WindowsLayer />
+      <WindowsLayer content={content} />
       <Taskbar launcherSlot={<ApplicationLauncher />} />
     </div>
   );

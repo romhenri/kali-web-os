@@ -14,12 +14,12 @@ Legend: ✅ done · 🔵 frontier (unblocked, ready to start) · ⬜ blocked
 | 03 | [Desktop shell (wallpaper + icon grid + boot splash)](.scratch/kali-desktop-portfolio/issues/03-desktop-shell.md) | ✅ done | 01, 02 |
 | 04 | [Taskbar (KDE panel)](.scratch/kali-desktop-portfolio/issues/04-taskbar.md) | ✅ done | 01, 02 |
 | 05 | [Application Launcher (Kali menu)](.scratch/kali-desktop-portfolio/issues/05-application-launcher.md) | ✅ done | 01, 02 |
-| 06 | [Terminal (Konsole) + content layer (MDX)](.scratch/kali-desktop-portfolio/issues/06-terminal-and-content-layer.md) | 🔵 frontier | 01, 02, 05 |
-| 07 | [Kate (text editor)](.scratch/kali-desktop-portfolio/issues/07-kate-editor.md) | ⬜ blocked | 01, 02, 05, 06 |
-| 08 | [Dolphin (file explorer)](.scratch/kali-desktop-portfolio/issues/08-dolphin-file-explorer.md) | ⬜ blocked | 01, 02, 05, 07 |
-| 09 | [Firefox ESR](.scratch/kali-desktop-portfolio/issues/09-firefox-esr.md) | 🔵 frontier | 01, 02, 05 |
-| 10 | [Wireshark](.scratch/kali-desktop-portfolio/issues/10-wireshark.md) | 🔵 frontier | 01, 02, 05 |
-| 11 | [Metasploit console](.scratch/kali-desktop-portfolio/issues/11-metasploit-console.md) | 🔵 frontier | 01, 02, 05 |
+| 06 | [Terminal (Konsole) + content layer (MDX)](.scratch/kali-desktop-portfolio/issues/06-terminal-and-content-layer.md) | ✅ done | 01, 02, 05 |
+| 07 | [Kate (text editor)](.scratch/kali-desktop-portfolio/issues/07-kate-editor.md) | ✅ done | 01, 02, 05, 06 |
+| 08 | [Dolphin (file explorer)](.scratch/kali-desktop-portfolio/issues/08-dolphin-file-explorer.md) | ✅ done | 01, 02, 05, 07 |
+| 09 | [Firefox ESR](.scratch/kali-desktop-portfolio/issues/09-firefox-esr.md) | ✅ done | 01, 02, 05 |
+| 10 | [Wireshark](.scratch/kali-desktop-portfolio/issues/10-wireshark.md) | ✅ done | 01, 02, 05 |
+| 11 | [Metasploit console](.scratch/kali-desktop-portfolio/issues/11-metasploit-console.md) | ✅ done | 01, 02, 05 |
 | 12 | [Settings (System Settings)](.scratch/kali-desktop-portfolio/issues/12-settings.md) | 🔵 frontier | 01, 02, 03, 04 |
 
 ## Done
@@ -28,56 +28,73 @@ Legend: ✅ done · 🔵 frontier (unblocked, ready to start) · ⬜ blocked
 Zustand store (open/close/focus/minimize/maximize/restore/move/resize),
 persisted to `localStorage` with manual client-side rehydration
 (`skipHydration` + `WindowManagerHydration`) to avoid SSR hydration
-mismatches. Generic `Window` component on react-rnd + Framer Motion. Escape
-closes the focused window; Ctrl+Tab (Ctrl+Shift+Tab reverse) cycles focus
-among open windows.
+mismatches. Generic `Window` component on react-rnd + Framer Motion.
 
 ### 02 — Icon theme integration
-Real Vibrancy-Kali-Dark (GPL-2.0+) SVGs used for Home/Documents/Trash
-(`public/icons/vibrancy-kali-dark/`, with `NOTICE.md` + verbatim `COPYING`).
-The real package has no per-app icons or dragon logo, so the 7 app icons and
-the launcher's dragon accent are original generated SVGs
-(`src/components/icons/`), deliberately not redraws of any trademarked logo
-(Firefox, Dolphin, Wireshark, Metasploit, Kali). Lookup via
-`src/lib/icons/registry.ts` → `<AppIcon id="..." />`.
+Real Vibrancy-Kali-Dark (GPL-2.0+) SVGs used for Home/Documents/Trash, with
+`NOTICE.md` + verbatim `COPYING`. The 7 app icons and the launcher's dragon
+accent are original generated SVGs, deliberately not redraws of any
+trademarked logo. Lookup via `src/lib/icons/registry.ts` → `<AppIcon id="..." />`.
 
 ### 03 — Desktop shell
-`Desktop.tsx` gates on a boot splash (`BootSplash.tsx`, dragon logo + progress
-bar, ~1.6s) shown once per browser session via `sessionStorage`
-(`kalei:boot-splash-seen`); `showSplash` starts as `null` so the server render
-and the client's first paint match exactly. `Wallpaper.tsx` is a pure CSS
-gradient/pattern. `DesktopIconGrid.tsx` renders Home/Documents/Trash (real
-Vibrancy-Kali-Dark icons) — all three currently open the ticket-01 placeholder
-window; ticket 08 will rewire Home/Documents to Dolphin.
+Boot splash (dragon logo + progress bar) shown once per session via
+`sessionStorage`. Themeable wallpaper. Desktop shortcut icons
+(Home/Documents/Trash).
 
 ### 04 — Taskbar
-`Taskbar.tsx` reads open windows from the store, matched against the new
-`APP_DEFINITIONS` registry for title/icon. `TaskbarEntry`'s "hover preview" is
-a lightweight popover (icon + title + an empty placeholder box), not a true
-live window-content thumbnail — a deliberate simplification for a portfolio
-site. "Show Desktop" toggles by minimizing every currently-visible window and
-focusing every open app on a second press. `SystemTray.tsx` clock ticks every
-30s; volume/wifi/battery are static, decorative only.
+Open-window list (matched against `APP_DEFINITIONS`), hover preview (a
+lightweight popover, not a live thumbnail), system tray, Show Desktop.
 
 ### 05 — Application Launcher
-`ApplicationLauncher.tsx`: dragon-icon button opens a menu with a search input
-(filters by title) and, when not searching, an accordion of all 12 real Kali
-categories. Selecting an app calls `openWindow` and closes the menu.
+Search + accordion of all 12 real Kali categories. Introduced
+`src/lib/apps/registry.ts` (`APP_DEFINITIONS`) as the single place every app
+registers its id/title/icon/category.
 
-**New shared module — `src/lib/apps/registry.ts`**: `APP_DEFINITIONS` is the
-single place every app registers its id/title/icon/category — introduced now
-to head off a "shotgun surgery" risk a per-app registration would otherwise
-cause across the Taskbar and Launcher. Currently only lists `placeholder`;
-tickets 06-12 add their real entry here as each app is built.
+### 06 — Terminal + content layer
+Real CV content lives in `content/*.md` (about, resume) and
+`content/{projects,experience}/*.md`, parsed server-side by
+`src/lib/content/loader.ts` (hand-rolled frontmatter parser) and passed down
+from `page.tsx` (Server Component) → `Desktop` → `WindowsLayer` as a plain
+prop. **The shipped content is placeholder/template text — replace
+`content/about.md`, `content/resume.md`, and the `content/projects/`,
+`content/experience/` entries with your real bio, resume, and work
+history/projects before this goes live.**
+
+Terminal has a fixed command set (`whoami`, `cat about.txt`, `ls projects/`,
+`cat resume.txt`, `clear`, `help`), resolved by the pure, tested
+`runTerminalCommand` — no shell parsing.
+
+### 07 — Kate
+Displays whichever file is "open" per a small dedicated store
+(`src/lib/apps/kate-store.ts`, separate from the window-manager store since
+it's app-specific content-selection, not window geometry). `openKateWithFile(ref)`
+is the one entry point other apps use to both select a file and open/focus
+Kate. "Syntax highlighting" is a deliberately simple line-level Markdown
+classifier, not a full Markdown/AST parser.
+
+### 08 — Dolphin
+Browses `~/` (resume.pdf), `~/projects`, `~/experience`. Clicking a file
+calls `openKateWithFile`. Desktop's Home/Documents icons now open Dolphin.
+
+### 09 — Firefox ESR
+Tabs for GitHub, LinkedIn (placeholder URLs — replace in `FirefoxApp.tsx`'s
+`FIXED_TABS`), and one tab per project. GitHub/LinkedIn refuse iframing
+(X-Frame-Options), so each tab shows a small "loaded page" card with a real
+`target="_blank"` link rather than a broken embed.
+
+### 10 — Wireshark / 11 — Metasploit console
+Both purely decorative and static, as specced.
 
 ## Notes for whoever continues this
 
 - No issue tracker is configured (`/setup-matt-pocock-skills` hasn't been
   run) — this file + the `.scratch` ticket files are the source of truth
   until one is.
-- Ticket 06 is the one that introduces the real MDX content layer; 07/08
-  depend on it rather than duplicating content loading.
-- Frontier as of now: 06, 09, 10, 11, 12 (all of 03/04's blockers are
-  satisfied). 07/08 remain blocked on 06.
+- **Placeholder content to replace before going live**: `content/about.md`,
+  `content/resume.md`, `content/projects/*.md`, `content/experience/*.md`
+  (ticket 06), and the GitHub/LinkedIn URLs in `FirefoxApp.tsx`'s
+  `FIXED_TABS` (ticket 09).
+- Ticket 12 (Settings) is the last one left — blocked only by 01-04, all
+  satisfied.
 - Per `CLAUDE.md`: never commit without being explicitly told to in that
   turn, and never push to a remote under any circumstances.

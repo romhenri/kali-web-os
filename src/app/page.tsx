@@ -1,5 +1,7 @@
 import { Desktop } from "@/components/desktop/Desktop";
+import { getSiteContent } from "@/lib/content/loader";
 
 export default function Home() {
-  return <Desktop />;
+  const content = getSiteContent();
+  return <Desktop content={content} />;
 }

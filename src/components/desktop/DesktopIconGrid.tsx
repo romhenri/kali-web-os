@@ -3,18 +3,20 @@
 import { AppIcon } from "@/components/icons";
 import { useWindowManagerStore } from "@/lib/window-manager/store";
 import type { IconId } from "@/lib/icons/registry";
+import type { AppId } from "@/lib/window-manager/types";
 
 interface DesktopShortcut {
   id: IconId;
   label: string;
+  opens: AppId;
 }
 
-// Home/Documents will be rewired to open Dolphin once it exists (ticket 08);
-// for now every shortcut opens the ticket-01 placeholder window.
+// Home/Documents open Dolphin (ticket 08); Trash has no dedicated app of its
+// own, so it stays wired to the ticket-01 placeholder window.
 const SHORTCUTS: DesktopShortcut[] = [
-  { id: "home", label: "Home" },
-  { id: "documents", label: "Documents" },
-  { id: "trash", label: "Trash" },
+  { id: "home", label: "Home", opens: "dolphin" },
+  { id: "documents", label: "Documents", opens: "dolphin" },
+  { id: "trash", label: "Trash", opens: "placeholder" },
 ];
 
 export function DesktopIconGrid() {
@@ -26,7 +28,7 @@ export function DesktopIconGrid() {
         <button
           key={shortcut.id}
           type="button"
-          onClick={() => openWindow("placeholder")}
+          onClick={() => openWindow(shortcut.opens)}
           className="flex w-20 flex-col items-center gap-1 rounded p-1 text-xs text-cyan-100 hover:bg-white/10 focus:bg-white/10 focus:outline-none"
         >
           <AppIcon id={shortcut.id} className="h-10 w-10" />

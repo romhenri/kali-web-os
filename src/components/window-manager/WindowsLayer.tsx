@@ -1,13 +1,30 @@
 import { AppIcon } from "@/components/icons";
+import { DolphinApp } from "@/components/apps/DolphinApp";
+import { FirefoxApp } from "@/components/apps/FirefoxApp";
+import { KateApp } from "@/components/apps/KateApp";
+import { MetasploitApp } from "@/components/apps/MetasploitApp";
 import { PlaceholderApp } from "@/components/apps/PlaceholderApp";
+import { TerminalApp } from "@/components/apps/TerminalApp";
+import { WiresharkApp } from "@/components/apps/WiresharkApp";
 import { APP_DEFINITIONS } from "@/lib/apps/registry";
+import type { SiteContent } from "@/lib/content/types";
 import { Window } from "./Window";
 
-export function WindowsLayer() {
+interface WindowsLayerProps {
+  content: SiteContent;
+}
+
+export function WindowsLayer({ content }: WindowsLayerProps) {
   // Each registered app's content lives here until it grows enough to
   // warrant its own dedicated wiring — tickets 06-12 add a case per app.
   const appContent: Record<string, React.ReactNode> = {
     placeholder: <PlaceholderApp />,
+    terminal: <TerminalApp content={content} />,
+    kate: <KateApp content={content} />,
+    dolphin: <DolphinApp content={content} />,
+    firefox: <FirefoxApp content={content} />,
+    wireshark: <WiresharkApp />,
+    metasploit: <MetasploitApp />,
   };
 
   return (

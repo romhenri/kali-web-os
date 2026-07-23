@@ -39,6 +39,42 @@ export const APP_DEFINITIONS: AppDefinition[] = [
     icon: "placeholder",
     category: "Information Gathering",
   },
+  {
+    id: "terminal",
+    title: "Konsole",
+    icon: "terminal",
+    category: "Information Gathering",
+  },
+  {
+    id: "kate",
+    title: "Kate",
+    icon: "kate",
+    category: "Reporting Tools",
+  },
+  {
+    id: "dolphin",
+    title: "Dolphin",
+    icon: "dolphin",
+    category: "Forensics",
+  },
+  {
+    id: "firefox",
+    title: "Firefox ESR",
+    icon: "firefox",
+    category: "Web Application Analysis",
+  },
+  {
+    id: "wireshark",
+    title: "Wireshark",
+    icon: "wireshark",
+    category: "Sniffing & Spoofing",
+  },
+  {
+    id: "metasploit",
+    title: "Metasploit",
+    icon: "metasploit",
+    category: "Exploitation Tools",
+  },
 ];
 
 export function getAppDefinition(id: AppId): AppDefinition | undefined {
