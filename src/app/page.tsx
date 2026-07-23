@@ -1,5 +1,5 @@
-import { DesktopDemo } from "@/components/window-manager/DesktopDemo";
+import { Desktop } from "@/components/desktop/Desktop";
 
 export default function Home() {
-  return <DesktopDemo />;
+  return <Desktop />;
 }
