@@ -1,10 +1,15 @@
-export const WALLPAPER_IDS = ["kali-dark", "cyan-grid", "deep-violet"] as const;
+export const WALLPAPER_IDS = ["kali-dark", "cyan-grid", "deep-violet", "kali-strips"] as const;
 export type WallpaperId = (typeof WALLPAPER_IDS)[number];
 
 export interface WallpaperDefinition {
   label: string;
-  /** The base (non-accent) gradient layer; the accent-tinted glow is layered on top in Wallpaper.tsx. */
-  gradient: string;
+  /**
+   * The base (non-accent) background layer; the accent-tinted glow is layered
+   * on top in Wallpaper.tsx. Exactly one of `gradient` or `image` is set.
+   */
+  gradient?: string;
+  /** Path (under /public) to an image wallpaper, used instead of `gradient`. */
+  image?: string;
 }
 
 export const WALLPAPERS: Record<WallpaperId, WallpaperDefinition> = {
@@ -22,5 +27,9 @@ export const WALLPAPERS: Record<WallpaperId, WallpaperDefinition> = {
   "deep-violet": {
     label: "Deep Violet",
     gradient: "linear-gradient(160deg, #0d0a17 0%, #1a1230 55%, #241542 100%)",
+  },
+  "kali-strips": {
+    label: "Kali Strips",
+    image: "/walpapers/kali-strips.png",
   },
 };
