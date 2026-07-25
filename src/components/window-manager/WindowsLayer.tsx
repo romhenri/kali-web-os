@@ -1,10 +1,15 @@
 import { AppIcon } from "@/components/icons";
+import { CalculatorApp } from "@/components/apps/CalculatorApp";
+import { CalendarApp } from "@/components/apps/CalendarApp";
 import { DolphinApp } from "@/components/apps/DolphinApp";
 import { FirefoxApp } from "@/components/apps/FirefoxApp";
+import { JohnApp } from "@/components/apps/JohnApp";
 import { KateApp } from "@/components/apps/KateApp";
+import { LeafpadApp } from "@/components/apps/LeafpadApp";
 import { MetasploitApp } from "@/components/apps/MetasploitApp";
 import { PlaceholderApp } from "@/components/apps/PlaceholderApp";
 import { SettingsApp } from "@/components/apps/SettingsApp";
+import { SqlmapApp } from "@/components/apps/SqlmapApp";
 import { TerminalApp } from "@/components/apps/TerminalApp";
 import { WiresharkApp } from "@/components/apps/WiresharkApp";
 import { APP_DEFINITIONS } from "@/lib/apps/registry";
@@ -25,10 +30,15 @@ export function WindowsLayer({ content }: WindowsLayerProps) {
     placeholder: <PlaceholderApp />,
     terminal: <TerminalApp content={content} />,
     kate: <KateApp content={content} />,
+    leafpad: <LeafpadApp content={content} />,
     dolphin: <DolphinApp content={content} />,
     firefox: <FirefoxApp content={content} />,
     wireshark: <WiresharkApp />,
     metasploit: <MetasploitApp />,
+    sqlmap: <SqlmapApp />,
+    john: <JohnApp />,
+    calculator: <CalculatorApp />,
+    calendar: <CalendarApp />,
     settings: <SettingsApp />,
   };
 

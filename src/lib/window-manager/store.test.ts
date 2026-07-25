@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { computeSnapRect } from "./snap-zones";
 import { useWindowManagerStore, WINDOW_MANAGER_STORAGE_KEY } from "./store";
+import { ALL_APP_IDS } from "./types";
 
 function getState() {
   return useWindowManagerStore.getState();
@@ -54,6 +56,26 @@ describe("openWindow", () => {
 
     expect(getState().windows.placeholder.position).toEqual(firstPosition);
     expect(getState().focusedAppId).toBe("placeholder");
+    expect(getState().windows.placeholder.zIndex).toBeGreaterThan(
+      getState().windows.terminal.zIndex,
+    );
+  });
+
+  it("keeps z-indexes compacted so they never climb into the taskbar layer", () => {
+    getState().openWindow("terminal");
+    getState().openWindow("placeholder");
+
+    // Hammer focus back and forth the way a heavy session would; z-indexes
+    // must stay bounded by the window count rather than growing each time, or
+    // a window could eventually render above the taskbar's launcher.
+    for (let i = 0; i < 50; i += 1) {
+      getState().focusWindow("terminal");
+      getState().focusWindow("placeholder");
+    }
+
+    const zIndexes = Object.values(getState().windows).map((w) => w.zIndex);
+    expect(Math.max(...zIndexes)).toBeLessThanOrEqual(ALL_APP_IDS.length);
+    // Relative stacking order is still preserved.
     expect(getState().windows.placeholder.zIndex).toBeGreaterThan(
       getState().windows.terminal.zIndex,
     );
@@ -173,6 +195,35 @@ describe("moveWindow / resizeWindow", () => {
   });
 });
 
+describe("snapWindow", () => {
+  it("moves and resizes an open window to the zone's rect, clearing maximize/minimize", () => {
+    getState().openWindow("terminal");
+    getState().openWindow("placeholder");
+    getState().minimizeWindow("placeholder");
+    getState().openWindow("placeholder"); // un-minimize so it can be snapped like any visible window
+    getState().maximizeWindow("placeholder");
+
+    getState().snapWindow("placeholder", "top-right");
+
+    const expectedRect = computeSnapRect("top-right", window.innerWidth, window.innerHeight);
+    const placeholder = getState().windows.placeholder;
+    expect(placeholder.isMaximized).toBe(false);
+    expect(placeholder.isMinimized).toBe(false);
+    expect(placeholder.position).toEqual(expectedRect.position);
+    expect(placeholder.size).toEqual(expectedRect.size);
+    expect(getState().focusedAppId).toBe("placeholder");
+    expect(placeholder.zIndex).toBeGreaterThan(getState().windows.terminal.zIndex);
+  });
+
+  it("does nothing for a window that isn't open", () => {
+    const before = getState().windows.placeholder;
+
+    getState().snapWindow("placeholder", "left");
+
+    expect(getState().windows.placeholder).toEqual(before);
+  });
+});
+
 describe("focusWindow", () => {
   it("brings the window above all others without changing any geometry", () => {
     getState().openWindow("placeholder");
@@ -220,5 +271,20 @@ describe("persistence", () => {
     expect(getState().windows.placeholder.position).toEqual({ x: 33, y: 44 });
     expect(getState().windows.terminal.isOpen).toBe(true);
     expect(getState().focusedAppId).toBe("placeholder");
+  });
+
+  it("fills in a default closed window for an app id missing from an older persisted snapshot", async () => {
+    getState().openWindow("terminal");
+
+    const persistedRaw = window.localStorage.getItem(WINDOW_MANAGER_STORAGE_KEY);
+    const persisted = JSON.parse(persistedRaw as string);
+    delete persisted.state.windows.leafpad;
+    window.localStorage.setItem(WINDOW_MANAGER_STORAGE_KEY, JSON.stringify(persisted));
+
+    await useWindowManagerStore.persist.rehydrate();
+
+    expect(getState().windows.leafpad).toBeDefined();
+    expect(getState().windows.leafpad.isOpen).toBe(false);
+    expect(getState().windows.terminal.isOpen).toBe(true);
   });
 });

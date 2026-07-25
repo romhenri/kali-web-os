@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Rnd } from "react-rnd";
-import { accentRgba } from "@/lib/settings/accents";
 import { useWindowManagerStore } from "@/lib/window-manager/store";
 import type { AppId } from "@/lib/window-manager/types";
 
@@ -59,25 +58,23 @@ export function Window({ appId, title, icon, children }: WindowProps) {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.15 }}
-            style={isFocused ? { borderColor: accentRgba(0.6) } : undefined}
             className={`flex h-full w-full flex-col overflow-hidden rounded-md border ${
-              isFocused ? "" : "border-white/10"
-            } bg-[#111319] shadow-2xl`}
+              isFocused ? "border-black/40" : "border-black/30"
+            } bg-[#292c37] shadow-2xl`}
           >
-            <div className="kalei-window-titlebar flex cursor-move items-center justify-between gap-2 bg-[#1a1a2e] px-2 py-1 text-sm text-cyan-100 select-none">
+            <div className="kalei-window-titlebar flex cursor-move items-center justify-between gap-2 bg-[#22252e] px-2 py-1.5 text-sm text-cyan-100 select-none">
               <div className="flex items-center gap-2 truncate">
                 {icon}
                 <span className="truncate">{title}</span>
               </div>
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-0.5">
                 <button
                   type="button"
                   aria-label="Minimize"
                   onClick={() => minimizeWindow(appId)}
-                  style={{ borderColor: accentRgba(0.4) }}
-                  className="h-4 w-4 rounded-sm border text-[10px] leading-none hover:bg-white/10"
+                  className="flex h-6 w-7 items-center justify-center rounded-sm text-base leading-none text-cyan-100/70 hover:bg-white/10 hover:text-white"
                 >
-                  _
+                  &#8722;
                 </button>
                 <button
                   type="button"
@@ -85,8 +82,7 @@ export function Window({ appId, title, icon, children }: WindowProps) {
                   onClick={() =>
                     windowState.isMaximized ? restoreWindow(appId) : maximizeWindow(appId)
                   }
-                  style={{ borderColor: accentRgba(0.4) }}
-                  className="h-4 w-4 rounded-sm border text-[10px] leading-none hover:bg-white/10"
+                  className="flex h-6 w-7 items-center justify-center rounded-sm text-sm leading-none text-cyan-100/70 hover:bg-white/10 hover:text-white"
                 >
                   {windowState.isMaximized ? "❐" : "□"}
                 </button>
@@ -94,13 +90,13 @@ export function Window({ appId, title, icon, children }: WindowProps) {
                   type="button"
                   aria-label="Close"
                   onClick={() => closeWindow(appId)}
-                  className="h-4 w-4 rounded-sm border border-red-300/40 text-[10px] leading-none hover:bg-red-500/40"
+                  className="flex h-6 w-7 items-center justify-center rounded-sm text-base leading-none text-cyan-100/70 hover:bg-red-500/70 hover:text-white"
                 >
-                  ×
+                  &#215;
                 </button>
               </div>
             </div>
-            <div className="min-h-0 flex-1 overflow-auto bg-[#0d1117] text-cyan-50">
+            <div className="min-h-0 flex-1 overflow-auto bg-[#292c37] text-cyan-50">
               {children}
             </div>
           </motion.div>

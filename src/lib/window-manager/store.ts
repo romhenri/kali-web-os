@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { createSsrSafeJSONStorage } from "@/lib/persistence/ssr-safe-storage";
 import { getOpenAppIdsByZIndex } from "./focus-cycle";
+import { computeSnapRect, type SnapZone } from "./snap-zones";
 import { ALL_APP_IDS, type AppId, type Position, type Size, type WindowState, type WindowsRecord } from "./types";
 
 export const WINDOW_MANAGER_STORAGE_KEY = "kalei:window-manager";
@@ -26,9 +27,30 @@ function createInitialWindows(): WindowsRecord {
   return Object.fromEntries(ALL_APP_IDS.map((appId) => [appId, createClosedWindow()])) as WindowsRecord;
 }
 
-function nextZIndex(windows: WindowsRecord): number {
-  const highest = Math.max(0, ...Object.values(windows).map((w) => w.zIndex));
-  return highest + 1;
+/**
+ * Raise `appId` to the top and compact every open window's z-index into a
+ * dense 1..N range (ordered by current z-index, focused window last/highest).
+ * Unlike a plain `highest + 1`, this keeps z-indexes bounded by the number of
+ * apps instead of growing on every focus — so a heavily-focused window can
+ * never climb into the taskbar's stacking layer and cover the Application
+ * Launcher. Closed windows stay at 0. `patch` is applied to `appId` alongside
+ * its new z-index. Relative stacking order is preserved.
+ */
+function raiseToTop(
+  windows: WindowsRecord,
+  appId: AppId,
+  patch: Partial<WindowState> = {},
+): WindowsRecord {
+  const others = ALL_APP_IDS.filter((id) => id !== appId && windows[id].isOpen).sort(
+    (a, b) => windows[a].zIndex - windows[b].zIndex,
+  );
+  const ordered = [...others, appId];
+
+  return ordered.reduce(
+    (acc, id, index) =>
+      withPatch(acc, id, { ...(id === appId ? patch : {}), zIndex: index + 1 }),
+    windows,
+  );
 }
 
 function cascadePosition(windows: WindowsRecord): Position {
@@ -70,6 +92,7 @@ export interface WindowManagerState {
   restoreWindow: (appId: AppId) => void;
   moveWindow: (appId: AppId, position: Position) => void;
   resizeWindow: (appId: AppId, size: Size) => void;
+  snapWindow: (appId: AppId, zone: SnapZone) => void;
 }
 
 const ssrSafeStorage = createSsrSafeJSONStorage<Pick<WindowManagerState, "windows" | "focusedAppId">>();
@@ -87,13 +110,12 @@ export const useWindowManagerStore = create<WindowManagerState>()(
           return;
         }
 
-        const updated = withPatch(windows, appId, {
+        const updated = raiseToTop(windows, appId, {
           isOpen: true,
           isMinimized: false,
           isMaximized: false,
           position: cascadePosition(windows),
           size: { ...DEFAULT_SIZE },
-          zIndex: nextZIndex(windows),
         });
 
         set({ windows: updated, focusedAppId: appId });
@@ -114,10 +136,7 @@ export const useWindowManagerStore = create<WindowManagerState>()(
         const { windows } = get();
         if (!windows[appId].isOpen) return;
 
-        const updated = withPatch(windows, appId, {
-          isMinimized: false,
-          zIndex: nextZIndex(windows),
-        });
+        const updated = raiseToTop(windows, appId, { isMinimized: false });
 
         set({ windows: updated, focusedAppId: appId });
       },
@@ -137,7 +156,7 @@ export const useWindowManagerStore = create<WindowManagerState>()(
         if (!existing.isOpen || existing.isMaximized) return;
 
         set({
-          windows: withPatch(windows, appId, { isMaximized: true, zIndex: nextZIndex(windows) }),
+          windows: raiseToTop(windows, appId, { isMaximized: true }),
           focusedAppId: appId,
         });
       },
@@ -148,7 +167,7 @@ export const useWindowManagerStore = create<WindowManagerState>()(
         if (!existing.isOpen || !existing.isMaximized) return;
 
         set({
-          windows: withPatch(windows, appId, { isMaximized: false, zIndex: nextZIndex(windows) }),
+          windows: raiseToTop(windows, appId, { isMaximized: false }),
           focusedAppId: appId,
         });
       },
@@ -168,11 +187,40 @@ export const useWindowManagerStore = create<WindowManagerState>()(
 
         set({ windows: withPatch(windows, appId, { size }) });
       },
+
+      snapWindow: (appId, zone) => {
+        const { windows } = get();
+        if (!windows[appId].isOpen) return;
+
+        const rect = computeSnapRect(zone, window.innerWidth, window.innerHeight);
+        const updated = raiseToTop(windows, appId, {
+          isMaximized: false,
+          isMinimized: false,
+          position: rect.position,
+          size: rect.size,
+        });
+
+        set({ windows: updated, focusedAppId: appId });
+      },
     }),
     {
       name: WINDOW_MANAGER_STORAGE_KEY,
       storage: ssrSafeStorage,
       partialize: (state) => ({ windows: state.windows, focusedAppId: state.focusedAppId }),
+      // The default persist merge replaces `windows` wholesale, so a snapshot
+      // saved before an app existed (e.g. Leafpad) would leave that app's key
+      // missing entirely and crash `Window` on `windowState.isOpen`. Merge
+      // per-app instead so newly-added apps fall back to a closed window.
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as
+          | Partial<Pick<WindowManagerState, "windows" | "focusedAppId">>
+          | undefined;
+        return {
+          ...currentState,
+          ...persisted,
+          windows: { ...currentState.windows, ...persisted?.windows },
+        };
+      },
       // Rehydration is triggered manually (see WindowManagerHydration) so the
       // server-rendered markup and the client's first paint always agree —
       // letting zustand/persist auto-hydrate here would apply localStorage
