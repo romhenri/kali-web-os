@@ -1,10 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { runTerminalCommand } from "@/lib/apps/terminal-commands";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  runTerminalCommand,
+  type CommandContext,
+  type CommandEffect,
+} from "@/lib/apps/terminal-commands";
+import { openKateWithFile } from "@/lib/apps/kate-store";
 import { useTerminalStore } from "@/lib/apps/terminal-store";
 import type { SiteContent } from "@/lib/content/types";
 import { useFilesStore } from "@/lib/files/store";
+import { useSettingsStore } from "@/lib/settings/store";
+import { useWindowManagerStore } from "@/lib/window-manager/store";
 
 const PROMPT = "root@kali:~#";
 
@@ -15,6 +22,50 @@ interface HistoryLine {
 
 interface TerminalAppProps {
   content: SiteContent;
+}
+
+/** Snapshot the live desktop state the command engine may read. */
+function buildContext(content: SiteContent): CommandContext {
+  const windows = useWindowManagerStore.getState().windows;
+  const settings = useSettingsStore.getState();
+  return {
+    content,
+    now: new Date(),
+    openWindowCount: Object.values(windows).filter((window) => window.isOpen).length,
+    accent: settings.accent,
+    wallpaper: settings.wallpaper,
+  };
+}
+
+/**
+ * The single place a command's side effect is dispatched to the real stores —
+ * the engine only *describes* the effect (see terminal-commands.ts). Clearing
+ * the screen is intentionally not handled here: it mutates this component's own
+ * history state, so the caller handles it inline.
+ */
+function applyCommandEffect(effect: CommandEffect) {
+  switch (effect.kind) {
+    case "clear-screen":
+      return;
+    case "reset-files":
+      useFilesStore.getState().resetFiles();
+      return;
+    case "open-app":
+      useWindowManagerStore.getState().openWindow(effect.appId);
+      return;
+    case "close-app":
+      useWindowManagerStore.getState().closeWindow(effect.appId);
+      return;
+    case "open-kate":
+      openKateWithFile(effect.file);
+      return;
+    case "set-accent":
+      useSettingsStore.getState().setAccent(effect.accent);
+      return;
+    case "set-wallpaper":
+      useSettingsStore.getState().setWallpaper(effect.wallpaper);
+      return;
+  }
 }
 
 export function TerminalApp({ content }: TerminalAppProps) {
@@ -36,6 +87,23 @@ export function TerminalApp({ content }: TerminalAppProps) {
   // which would otherwise double up the appended history for one open.
   const consumedCommandRef = useRef<string | null>(null);
 
+  // Run one command line and reflect it: append the prompt line + output (or
+  // wipe history on clear), then dispatch its side effect. The one path shared
+  // by typed input and queued commands, so both interpret a result identically.
+  const runAndRender = useCallback(
+    (raw: string) => {
+      const result = runTerminalCommand(raw, buildContext(content));
+      const commandLine: HistoryLine = { kind: "command", text: raw };
+      const outputLines: HistoryLine[] = result.output.map((text) => ({ kind: "output", text }));
+
+      setHistory((previous) =>
+        result.effect?.kind === "clear-screen" ? [] : [...previous, commandLine, ...outputLines],
+      );
+      if (result.effect) applyCommandEffect(result.effect);
+    },
+    [content],
+  );
+
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [history]);
@@ -48,25 +116,15 @@ export function TerminalApp({ content }: TerminalAppProps) {
     if (consumedCommandRef.current === pendingCommand) return;
     consumedCommandRef.current = pendingCommand;
 
-    const result = runTerminalCommand(pendingCommand, content);
-    const commandLine: HistoryLine = { kind: "command", text: pendingCommand };
-    const outputLines: HistoryLine[] = result.output.map((text) => ({ kind: "output", text }));
-
     // Syncs history with an external system (the terminal-store's queued
     // command, set by a desktop shortcut) rather than reacting to this
     // component's own state, which is exactly what an effect is for.
-    setHistory((previous) => (result.clear ? [] : [...previous, commandLine, ...outputLines]));
-    if (result.resetFiles) useFilesStore.getState().resetFiles();
+    runAndRender(pendingCommand);
     setPendingCommand(null);
-  }, [pendingCommand, content, setPendingCommand]);
+  }, [pendingCommand, runAndRender, setPendingCommand]);
 
   function submit() {
-    const result = runTerminalCommand(input, content);
-    const commandLine: HistoryLine = { kind: "command", text: input };
-    const outputLines: HistoryLine[] = result.output.map((text) => ({ kind: "output", text }));
-
-    setHistory((previous) => (result.clear ? [] : [...previous, commandLine, ...outputLines]));
-    if (result.resetFiles) useFilesStore.getState().resetFiles();
+    runAndRender(input);
     setInput("");
   }
 

@@ -36,6 +36,40 @@ export function resolveKateFile(content: SiteContent, file: KateFileRef): Resolv
   }
 }
 
+/**
+ * The inverse of `resolveKateFile`: a typed filename (as `cat`/Dolphin spell
+ * it) back to the `KateFileRef` that opens it, or null when no such document
+ * exists. Backs Terminal's `code <file>` so opening a file in Kate from the
+ * shell shares one resolution path with the rest of the simulated filesystem
+ * instead of a second hardcoded name map. `about`/`resume` are matched before
+ * the generic text-file lookup because `resolveTextFile` also answers to
+ * `about.txt`/`resume.txt` — but those are real CMS documents, not fixed text
+ * files, so they must resolve to their own ref kinds.
+ */
+export function resolveKateFileRef(filename: string, content: SiteContent): KateFileRef | null {
+  const name = filename.trim();
+  if (name === "about.txt" || name === "about.md") return { kind: "about" };
+  if (name === "resume.txt" || name === "resume.md") return { kind: "resume" };
+
+  const projectMatch = name.match(/^projects\/(.+)\.md$/);
+  if (projectMatch) {
+    const slug = projectMatch[1];
+    return content.projects.some((project) => project.slug === slug)
+      ? { kind: "project", slug }
+      : null;
+  }
+
+  const experienceMatch = name.match(/^experience\/(.+)\.md$/);
+  if (experienceMatch) {
+    const slug = experienceMatch[1];
+    return content.experience.some((entry) => entry.slug === slug)
+      ? { kind: "experience", slug }
+      : null;
+  }
+
+  return resolveTextFile(name, content) ? { kind: "text-file", filename: name } : null;
+}
+
 export interface KateDocument {
   ref: KateFileRef;
   /** Leaf name shown in the sidebar — always the last segment of `filename`. */

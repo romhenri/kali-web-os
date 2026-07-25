@@ -5,6 +5,7 @@ import {
   kateFolderOf,
   listKateDocuments,
   resolveKateFile,
+  resolveKateFileRef,
 } from "./kate-file";
 import type { SiteContent } from "@/lib/content/types";
 
@@ -64,6 +65,48 @@ describe("resolveKateFile", () => {
       filename: "nope.txt",
       body: "File not found.",
     });
+  });
+});
+
+describe("resolveKateFileRef", () => {
+  it("resolves about/resume by either extension to their own ref kinds", () => {
+    expect(resolveKateFileRef("about.txt", content)).toEqual({ kind: "about" });
+    expect(resolveKateFileRef("about.md", content)).toEqual({ kind: "about" });
+    expect(resolveKateFileRef("resume.txt", content)).toEqual({ kind: "resume" });
+    expect(resolveKateFileRef("resume.md", content)).toEqual({ kind: "resume" });
+  });
+
+  it("resolves an existing project/experience markdown path", () => {
+    expect(resolveKateFileRef("projects/alpha.md", content)).toEqual({
+      kind: "project",
+      slug: "alpha",
+    });
+    expect(resolveKateFileRef("experience/role-one.md", content)).toEqual({
+      kind: "experience",
+      slug: "role-one",
+    });
+  });
+
+  it("resolves a static text file to a text-file ref", () => {
+    expect(resolveKateFileRef("kali.txt", content)).toEqual({
+      kind: "text-file",
+      filename: "kali.txt",
+    });
+  });
+
+  it("returns null for unknown files and non-existent slugs", () => {
+    expect(resolveKateFileRef("nope.md", content)).toBeNull();
+    expect(resolveKateFileRef("projects/missing.md", content)).toBeNull();
+    expect(resolveKateFileRef("experience/missing.md", content)).toBeNull();
+  });
+
+  it("round-trips with resolveKateFile for every listed document", () => {
+    for (const folder of KATE_FOLDERS) {
+      for (const document of listKateDocuments(content, folder)) {
+        const { filename } = resolveKateFile(content, document.ref);
+        expect(resolveKateFileRef(filename, content)).toEqual(document.ref);
+      }
+    }
   });
 });
 
