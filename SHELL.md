@@ -13,7 +13,8 @@ any new terminal-style app). Today Konsole is the only consumer.
 | Command mapping | `src/lib/apps/terminal-commands.ts` | Pure `runTerminalCommand(input, ctx) → CommandResult`; no rendering, no store access, no shell parsing (exact-verb match + `cat`/`code` filename lookup) |
 | File lookup | `src/lib/apps/text-files.ts` | `resolveTextFile(name, content)` backs `cat` — real filename → content, so a new readable file is not a new command branch |
 | Kate file resolver | `src/lib/apps/kate-file.ts` | `resolveKateFileRef(name, content)` backs `code` — filename → `KateFileRef` (the inverse of `resolveKateFile`) |
-| Session state | `src/lib/apps/terminal-store.ts` | Queued command / session state |
+| Session state | `src/lib/apps/terminal-store.ts` | Queued command + the session command history |
+| History recall | `src/lib/apps/terminal-history.ts` | Pure `pushHistory`/`historyUp`/`historyDown` behind up/down-arrow recall |
 | UI + effect dispatch | `src/components/apps/TerminalApp.tsx` | Renders the prompt, builds the `CommandContext` from live stores, and `applyCommandEffect` dispatches a command's effect to the real stores |
 | Tests | `src/lib/apps/terminal-commands.test.ts` | Command → result coverage, no rendering required |
 
@@ -32,6 +33,15 @@ store or the DOM:
   `applyCommandEffect` in `TerminalApp` is the single place effects are
   dispatched to stores. Adding a side-effecting command = one union member +
   one `case`, not a new boolean threaded through the call sites.
+
+## History recall
+
+The Terminal keeps a session command history in `terminal-store` and recalls it
+with the up/down arrows: **↑** walks toward older commands, **↓** toward newer,
+and stepping past the newest restores the half-typed line you left. Blank lines
+and immediate duplicates aren't recorded; history is in-memory (a page reload
+starts fresh, like a new terminal). The navigation is the pure
+`historyUp`/`historyDown`/`pushHistory` in `terminal-history.ts`.
 
 ## Commands
 

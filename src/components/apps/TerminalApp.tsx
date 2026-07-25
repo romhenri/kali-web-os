@@ -7,6 +7,7 @@ import {
   type CommandEffect,
 } from "@/lib/apps/terminal-commands";
 import { openKateWithFile } from "@/lib/apps/kate-store";
+import { historyDown, historyUp } from "@/lib/apps/terminal-history";
 import { useTerminalStore } from "@/lib/apps/terminal-store";
 import type { SiteContent } from "@/lib/content/types";
 import { useFilesStore } from "@/lib/files/store";
@@ -82,6 +83,13 @@ export function TerminalApp({ content }: TerminalAppProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const pendingCommand = useTerminalStore((state) => state.pendingCommand);
   const setPendingCommand = useTerminalStore((state) => state.setPendingCommand);
+  const commandHistory = useTerminalStore((state) => state.commandHistory);
+  const pushCommand = useTerminalStore((state) => state.pushCommand);
+  // Which history entry the input is showing, or null while on the live line.
+  const [historyIndex, setHistoryIndex] = useState<number | null>(null);
+  // The live line's text, remembered while browsing history so ArrowDown past
+  // the newest command restores what the visitor was midway through typing.
+  const draftRef = useRef("");
   // Guards against running the same queued command twice — React (in
   // development, under StrictMode) invokes effects an extra time per commit,
   // which would otherwise double up the appended history for one open.
@@ -125,7 +133,24 @@ export function TerminalApp({ content }: TerminalAppProps) {
 
   function submit() {
     runAndRender(input);
+    pushCommand(input);
+    setHistoryIndex(null);
+    draftRef.current = "";
     setInput("");
+  }
+
+  // ArrowUp/ArrowDown recall through the session's command history. Stepping off
+  // the live line stashes its draft; stepping back past the newest restores it.
+  function recall(direction: "up" | "down") {
+    const nextIndex =
+      direction === "up"
+        ? historyUp(commandHistory, historyIndex)
+        : historyDown(commandHistory, historyIndex);
+    if (nextIndex === historyIndex) return;
+
+    if (historyIndex === null) draftRef.current = input;
+    setHistoryIndex(nextIndex);
+    setInput(nextIndex === null ? draftRef.current : commandHistory[nextIndex]);
   }
 
   return (
@@ -152,7 +177,15 @@ export function TerminalApp({ content }: TerminalAppProps) {
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") submit();
+              if (event.key === "Enter") {
+                submit();
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                recall("up");
+              } else if (event.key === "ArrowDown") {
+                event.preventDefault();
+                recall("down");
+              }
             }}
             autoFocus
             spellCheck={false}

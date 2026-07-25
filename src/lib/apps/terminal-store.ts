@@ -1,14 +1,27 @@
 import { create } from "zustand";
 import { useWindowManagerStore } from "@/lib/window-manager/store";
+import { pushHistory } from "./terminal-history";
 
 interface TerminalState {
   pendingCommand: string | null;
   setPendingCommand: (command: string | null) => void;
+  /**
+   * Commands the visitor has entered this session, oldest first — the source
+   * for up/down-arrow recall. Kept in the store (not component state) so it
+   * survives closing and reopening the Konsole window within one page load;
+   * it isn't persisted, so a page reload starts a fresh session, like a real
+   * terminal.
+   */
+  commandHistory: string[];
+  pushCommand: (command: string) => void;
 }
 
 export const useTerminalStore = create<TerminalState>((set) => ({
   pendingCommand: null,
   setPendingCommand: (command) => set({ pendingCommand: command }),
+  commandHistory: [],
+  pushCommand: (command) =>
+    set((state) => ({ commandHistory: pushHistory(state.commandHistory, command) })),
 }));
 
 /**
