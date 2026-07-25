@@ -1,16 +1,8 @@
 import type { ComponentType, SVGProps } from "react";
 import type { AppId } from "@/lib/window-manager/types";
-import { DolphinIcon } from "@/components/icons/DolphinIcon";
-import { DragonIcon } from "@/components/icons/DragonIcon";
-import { FirefoxIcon } from "@/components/icons/FirefoxIcon";
-import { KateIcon } from "@/components/icons/KateIcon";
-import { MetasploitIcon } from "@/components/icons/MetasploitIcon";
 import { PlaceholderIcon } from "@/components/icons/PlaceholderIcon";
-import { SettingsIcon } from "@/components/icons/SettingsIcon";
-import { TerminalIcon } from "@/components/icons/TerminalIcon";
-import { WiresharkIcon } from "@/components/icons/WiresharkIcon";
 
-export type DesktopIconId = "home" | "trash" | "documents";
+export type DesktopIconId = "home" | "trash" | "documents" | "text-file";
 export type IconId = AppId | DesktopIconId | "launcher";
 
 export interface AssetIconEntry {
@@ -28,9 +20,16 @@ export type IconEntry = AssetIconEntry | GeneratedIconEntry;
 
 /**
  * Desktop shortcut icons are the real Vibrancy-Kali-Dark (GPL-2.0+) SVGs —
- * see public/icons/vibrancy-kali-dark/NOTICE.md for attribution. Every app
- * and the launcher's dragon accent are original generated glyphs, since no
- * GPL/LGPL-licensed source for those specific marks was available.
+ * see public/icons/vibrancy-kali-dark/NOTICE.md. The 7 app icons are the
+ * real Flat-Remix-Blue-Dark (GPL-3.0+) app logos — see
+ * public/icons/flat-remix-blue-dark/NOTICE.md for attribution and the
+ * trademark note (these are real third-party marks, used with that
+ * accepted). sqlmap and John the Ripper have no icons in that theme, so
+ * their glyphs (sqlmap-logo.svg, john-logo.svg) are original,
+ * project-owner-supplied marks drawn to match the Flat-Remix style. The launcher uses the real Kali dragon logo (src/app/icon.svg
+ * — the same file used as the site favicon, supplied directly by the
+ * project owner). Only the placeholder demo icon remains an original
+ * generated glyph.
  */
 const ICON_REGISTRY: Record<IconId, IconEntry> = {
   home: { kind: "asset", src: "/icons/vibrancy-kali-dark/folder-home.svg", alt: "Home" },
@@ -40,15 +39,61 @@ const ICON_REGISTRY: Record<IconId, IconEntry> = {
     alt: "Documents",
   },
   trash: { kind: "asset", src: "/icons/vibrancy-kali-dark/user-trash.svg", alt: "Trash" },
-  launcher: { kind: "generated", Component: DragonIcon },
+  "text-file": {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/text-x-generic.svg",
+    alt: "Text File",
+  },
+  launcher: { kind: "asset", src: "/icon.svg", alt: "Kali Linux" },
   placeholder: { kind: "generated", Component: PlaceholderIcon },
-  terminal: { kind: "generated", Component: TerminalIcon },
-  firefox: { kind: "generated", Component: FirefoxIcon },
-  dolphin: { kind: "generated", Component: DolphinIcon },
-  wireshark: { kind: "generated", Component: WiresharkIcon },
-  metasploit: { kind: "generated", Component: MetasploitIcon },
-  kate: { kind: "generated", Component: KateIcon },
-  settings: { kind: "generated", Component: SettingsIcon },
+  terminal: { kind: "asset", src: "/icons/flat-remix-blue-dark/konsole.svg", alt: "Terminal" },
+  firefox: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/firefox-esr.svg",
+    alt: "Firefox ESR",
+  },
+  dolphin: { kind: "asset", src: "/icons/flat-remix-blue-dark/dolphin.svg", alt: "Dolphin" },
+  wireshark: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/wireshark.svg",
+    alt: "Wireshark",
+  },
+  metasploit: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/metasploit.svg",
+    alt: "Metasploit",
+  },
+  sqlmap: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/sqlmap-logo.svg",
+    alt: "sqlmap",
+  },
+  john: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/john-logo.svg",
+    alt: "John the Ripper",
+  },
+  kate: { kind: "asset", src: "/icons/flat-remix-blue-dark/kate.svg", alt: "Kate" },
+  leafpad: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/leafpad.svg",
+    alt: "Leafpad",
+  },
+  calculator: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/accessories-calculator.svg",
+    alt: "KCalc",
+  },
+  calendar: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/calendar.svg",
+    alt: "Calendar",
+  },
+  settings: {
+    kind: "asset",
+    src: "/icons/flat-remix-blue-dark/systemsettings.svg",
+    alt: "Settings",
+  },
 };
 
 export function resolveIcon(id: IconId): IconEntry {

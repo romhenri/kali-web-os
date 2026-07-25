@@ -1,11 +1,4 @@
 export { AppIcon } from "./AppIcon";
 export { IconTile } from "./IconTile";
-export { TerminalIcon } from "./TerminalIcon";
-export { FirefoxIcon } from "./FirefoxIcon";
-export { DolphinIcon } from "./DolphinIcon";
-export { WiresharkIcon } from "./WiresharkIcon";
-export { MetasploitIcon } from "./MetasploitIcon";
-export { KateIcon } from "./KateIcon";
-export { SettingsIcon } from "./SettingsIcon";
 export { DragonIcon } from "./DragonIcon";
 export { PlaceholderIcon } from "./PlaceholderIcon";
