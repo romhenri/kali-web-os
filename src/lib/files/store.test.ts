@@ -14,32 +14,32 @@ describe("useFilesStore", () => {
   });
 
   it("moveToTrash appends items in deletion order, skipping ones already gone", () => {
-    useFilesStore.getState().moveToTrash(["file:resume", "desktop:kali-txt"]);
+    useFilesStore.getState().moveToTrash(["file:resume", "desktop:kali-konsole"]);
     useFilesStore.getState().moveToTrash(["file:resume", "folder:projects"]);
     expect(useFilesStore.getState().trashedIds).toEqual([
       "file:resume",
-      "desktop:kali-txt",
+      "desktop:kali-konsole",
       "folder:projects",
     ]);
   });
 
   it("restore pulls items back out of the trash", () => {
-    useFilesStore.getState().moveToTrash(["file:resume", "desktop:kali-txt"]);
+    useFilesStore.getState().moveToTrash(["file:resume", "desktop:kali-konsole"]);
     useFilesStore.getState().restore(["file:resume"]);
-    expect(useFilesStore.getState().trashedIds).toEqual(["desktop:kali-txt"]);
+    expect(useFilesStore.getState().trashedIds).toEqual(["desktop:kali-konsole"]);
   });
 
   it("emptyTrash destroys everything currently trashed", () => {
-    useFilesStore.getState().moveToTrash(["file:resume", "desktop:kali-txt"]);
+    useFilesStore.getState().moveToTrash(["file:resume", "desktop:kali-konsole"]);
     useFilesStore.getState().emptyTrash();
     expect(useFilesStore.getState().trashedIds).toEqual([]);
-    expect(useFilesStore.getState().destroyedIds).toEqual(["file:resume", "desktop:kali-txt"]);
+    expect(useFilesStore.getState().destroyedIds).toEqual(["file:resume", "desktop:kali-konsole"]);
   });
 
   it("destroy removes items permanently without passing through the trash", () => {
-    useFilesStore.getState().moveToTrash(["file:resume", "desktop:kali-txt"]);
+    useFilesStore.getState().moveToTrash(["file:resume", "desktop:kali-konsole"]);
     useFilesStore.getState().destroy(["file:resume"]);
-    expect(useFilesStore.getState().trashedIds).toEqual(["desktop:kali-txt"]);
+    expect(useFilesStore.getState().trashedIds).toEqual(["desktop:kali-konsole"]);
     expect(useFilesStore.getState().destroyedIds).toEqual(["file:resume"]);
   });
 
@@ -67,7 +67,7 @@ describe("useFilesStore", () => {
 
   it("rehydrates the persisted file state after a simulated reload", async () => {
     useFilesStore.getState().moveToTrash(["file:resume"]);
-    useFilesStore.getState().destroy(["desktop:kali-txt"]);
+    useFilesStore.getState().destroy(["desktop:kali-konsole"]);
 
     const persistedRaw = window.localStorage.getItem(FILES_STORAGE_KEY);
     expect(persistedRaw).toBeTruthy();
@@ -77,6 +77,6 @@ describe("useFilesStore", () => {
     await useFilesStore.persist.rehydrate();
 
     expect(useFilesStore.getState().trashedIds).toEqual(["file:resume"]);
-    expect(useFilesStore.getState().destroyedIds).toEqual(["desktop:kali-txt"]);
+    expect(useFilesStore.getState().destroyedIds).toEqual(["desktop:kali-konsole"]);
   });
 });

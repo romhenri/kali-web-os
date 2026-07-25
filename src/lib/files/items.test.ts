@@ -4,6 +4,7 @@ import {
   fileItemIdForRef,
   folderItemId,
   fsItemParent,
+  homeItemId,
   isFsItemGone,
   isFolderVisible,
   listTrashEntries,
@@ -30,6 +31,21 @@ describe("fileItemIdForRef", () => {
     expect(fileItemIdForRef({ kind: "resume" })).toBe("file:resume");
     expect(fileItemIdForRef({ kind: "project", slug: "alpha" })).toBe("file:project:alpha");
     expect(fileItemIdForRef({ kind: "experience", slug: "acme" })).toBe("file:experience:acme");
+    expect(fileItemIdForRef({ kind: "text-file", filename: "kali.txt" })).toBe("file:text:kali.txt");
+  });
+});
+
+describe("homeItemId", () => {
+  it("maps a file item through fileItemIdForRef", () => {
+    expect(
+      homeItemId({ kind: "file", name: "kali.txt", fileRef: { kind: "text-file", filename: "kali.txt" } }),
+    ).toBe("file:text:kali.txt");
+  });
+
+  it("maps the kali.konsole launcher to its fixed desktop item id", () => {
+    expect(homeItemId({ kind: "konsole", name: "kali.konsole", command: "cat kali.txt" })).toBe(
+      "desktop:kali-konsole",
+    );
   });
 });
 
@@ -47,9 +63,13 @@ describe("fsItemParent", () => {
     expect(fsItemParent("file:experience:acme")).toBe("folder:experience");
   });
 
+  it("text files at the root have no parent — root (Home) has no FolderItemId", () => {
+    expect(fsItemParent("file:text:kali.txt")).toBeNull();
+  });
+
   it("desktop shortcuts have no parent", () => {
     expect(fsItemParent("desktop:home")).toBeNull();
-    expect(fsItemParent("desktop:kali-txt")).toBeNull();
+    expect(fsItemParent("desktop:kali-konsole")).toBeNull();
   });
 });
 
@@ -93,13 +113,23 @@ describe("isFolderVisible / nearestVisibleFolder", () => {
 describe("listTrashEntries", () => {
   it("lists trashed items in deletion order with labels and icons", () => {
     const entries = listTrashEntries(
-      state({ trashedIds: ["file:project:alpha", "desktop:kali-txt", "folder:documents"] }),
+      state({ trashedIds: ["file:project:alpha", "file:text:kali.txt", "folder:documents"] }),
     );
     expect(entries).toEqual([
       { id: "file:project:alpha", label: "alpha.md", icon: "kate" },
-      { id: "desktop:kali-txt", label: "kali.txt", icon: "terminal" },
+      { id: "file:text:kali.txt", label: "kali.txt", icon: "text-file" },
       { id: "folder:documents", label: "Documents", icon: "documents" },
     ]);
+  });
+
+  it("labels and icons a trashed root text file with the generic file icon", () => {
+    const entries = listTrashEntries(state({ trashedIds: ["file:text:kali.txt"] }));
+    expect(entries).toEqual([{ id: "file:text:kali.txt", label: "kali.txt", icon: "text-file" }]);
+  });
+
+  it("labels and icons the kali.konsole shortcut with the terminal icon", () => {
+    const entries = listTrashEntries(state({ trashedIds: ["desktop:kali-konsole"] }));
+    expect(entries).toEqual([{ id: "desktop:kali-konsole", label: "kali.konsole", icon: "terminal" }]);
   });
 
   it("does not list destroyed items", () => {

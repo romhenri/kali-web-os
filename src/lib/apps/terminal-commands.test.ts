@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { KALI_BANNER_LINES } from "./kali-banner";
+import { ROMHENRI_BANNER_LINES } from "./romhenri-banner";
 import { runTerminalCommand } from "./terminal-commands";
 import type { SiteContent } from "@/lib/content/types";
 
@@ -31,6 +32,18 @@ describe("runTerminalCommand", () => {
 
   it("cat kali.txt prints the Kali banner", () => {
     expect(runTerminalCommand("cat kali.txt", content).output).toEqual(KALI_BANNER_LINES);
+  });
+
+  it("cat romhenri.txt prints the romhenri banner", () => {
+    expect(runTerminalCommand("cat romhenri.txt", content).output).toEqual(
+      ROMHENRI_BANNER_LINES,
+    );
+  });
+
+  it("cat reports a missing file, like a real cat would", () => {
+    expect(runTerminalCommand("cat nope.txt", content).output).toEqual([
+      "cat: nope.txt: No such file or directory",
+    ]);
   });
 
   it("ls projects/ lists every project slug", () => {

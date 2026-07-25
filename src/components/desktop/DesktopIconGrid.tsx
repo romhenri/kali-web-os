@@ -6,46 +6,71 @@ import { SelectionContextMenu, type ContextMenuEntry } from "@/components/select
 import { useIconSurface } from "@/components/selection/useIconSurface";
 import type { DolphinFolder } from "@/lib/apps/dolphin-files";
 import { openDolphinAt } from "@/lib/apps/dolphin-store";
+import { listHomeItems, type HomeItem } from "@/lib/apps/home-items";
+import { openKateWithFile } from "@/lib/apps/kate-store";
+import { openLeafpadWithFile } from "@/lib/apps/leafpad-store";
 import { openTerminalWithCommand } from "@/lib/apps/terminal-store";
-import { isFsItemGone, type DesktopItemId, type FsItemId } from "@/lib/files/items";
+import { homeItemId, isFsItemGone, type FsItemId } from "@/lib/files/items";
 import { useFilesStore } from "@/lib/files/store";
 import type { IconId } from "@/lib/icons/registry";
 import { accentRgba } from "@/lib/settings/accents";
 
 interface DolphinShortcut {
   kind: "dolphin";
-  id: DesktopItemId;
+  id: FsItemId;
   icon: IconId;
   label: string;
   folder: DolphinFolder;
 }
 
-interface TerminalShortcut {
-  kind: "terminal";
-  id: DesktopItemId;
+interface HomeShortcut {
+  kind: "home";
+  id: FsItemId;
   icon: IconId;
   label: string;
-  command: string;
+  item: HomeItem;
 }
 
-type DesktopShortcut = DolphinShortcut | TerminalShortcut;
+type DesktopShortcut = DolphinShortcut | HomeShortcut;
 
-// Dolphin shortcuts open at the matching folder — see
+// Home/Documents/Trash open at the matching folder — see
 // src/lib/apps/dolphin-files.ts's DOLPHIN_FOLDER_TREE, the single source of
 // truth both this grid and Dolphin's own navigation read from, so the two
 // can never drift out of sync.
-const SHORTCUTS: DesktopShortcut[] = [
+const FOLDER_SHORTCUTS: DolphinShortcut[] = [
   { kind: "dolphin", id: "desktop:home", icon: "home", label: "Home", folder: "root" },
   { kind: "dolphin", id: "desktop:documents", icon: "documents", label: "Documents", folder: "documents" },
   { kind: "dolphin", id: "desktop:trash", icon: "trash", label: "Trash", folder: "trash" },
-  { kind: "terminal", id: "desktop:kali-txt", icon: "terminal", label: "kali.txt", command: "cat kali.txt" },
 ];
 
+/**
+ * The homescreen *is* the Home folder for anything that lives directly in
+ * root — derived straight from home-items.ts's listHomeItems, the same list
+ * Dolphin's Home view renders, so the two can never show something the
+ * other doesn't (or trash one without trashing the other).
+ */
+function homeShortcuts(): HomeShortcut[] {
+  return listHomeItems().map((item) => ({
+    kind: "home",
+    id: homeItemId(item),
+    icon:
+      item.kind === "konsole" ? "terminal" : item.fileRef.kind === "text-file" ? "text-file" : "kate",
+    label: item.name,
+    item,
+  }));
+}
+
+// Plain .txt files (no CMS content of their own) default-open in Leafpad;
+// everything else Kate can open (about/resume/project/experience) stays Kate.
 function openShortcut(shortcut: DesktopShortcut) {
   if (shortcut.kind === "dolphin") {
     openDolphinAt(shortcut.folder);
+  } else if (shortcut.item.kind === "konsole") {
+    openTerminalWithCommand(shortcut.item.command);
+  } else if (shortcut.item.fileRef.kind === "text-file") {
+    openLeafpadWithFile(shortcut.item.fileRef);
   } else {
-    openTerminalWithCommand(shortcut.command);
+    openKateWithFile(shortcut.item.fileRef);
   }
 }
 
@@ -55,7 +80,8 @@ export function DesktopIconGrid() {
   const moveToTrash = useFilesStore((state) => state.moveToTrash);
   const fsState = { trashedIds, destroyedIds };
 
-  const shortcuts = SHORTCUTS.filter((shortcut) => !isFsItemGone(shortcut.id, fsState));
+  const allShortcuts: DesktopShortcut[] = [...FOLDER_SHORTCUTS, ...homeShortcuts()];
+  const shortcuts = allShortcuts.filter((shortcut) => !isFsItemGone(shortcut.id, fsState));
 
   const {
     containerRef,
@@ -114,12 +140,12 @@ export function DesktopIconGrid() {
             className="flex w-20 flex-col items-center gap-1 rounded p-1 text-xs text-cyan-100 hover:bg-white/10 focus:bg-white/10 focus:outline-none"
             style={
               isSelected(shortcut.id)
-                ? { backgroundColor: accentRgba(0.3), outline: `1px solid ${accentRgba(0.7)}` }
+                ? { backgroundColor: accentRgba(0.18), outline: `1px solid ${accentRgba(0.5)}` }
                 : undefined
             }
           >
             <AppIcon id={shortcut.icon} className="h-10 w-10" />
-            <span className="text-center leading-tight break-words">{shortcut.label}</span>
+            <span className="text-center leading-tight wrap-break-word">{shortcut.label}</span>
           </button>
         ))}
       </div>

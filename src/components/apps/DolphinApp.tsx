@@ -5,13 +5,23 @@ import { AppIcon } from "@/components/icons";
 import { RubberBand } from "@/components/selection/RubberBand";
 import { SelectionContextMenu, type ContextMenuEntry } from "@/components/selection/SelectionContextMenu";
 import { useIconSurface } from "@/components/selection/useIconSurface";
-import { DOLPHIN_FOLDER_TREE, getDolphinBreadcrumb, listDolphinFiles } from "@/lib/apps/dolphin-files";
+import {
+  activeDolphinPlace,
+  DOLPHIN_FOLDER_TREE,
+  DOLPHIN_PLACES,
+  getDolphinBreadcrumb,
+  listDolphinFiles,
+} from "@/lib/apps/dolphin-files";
 import { useDolphinStore } from "@/lib/apps/dolphin-store";
+import { listHomeItems } from "@/lib/apps/home-items";
 import { openKateWithFile } from "@/lib/apps/kate-store";
+import { openLeafpadWithFile } from "@/lib/apps/leafpad-store";
+import { openTerminalWithCommand } from "@/lib/apps/terminal-store";
 import type { SiteContent } from "@/lib/content/types";
 import {
   fileItemIdForRef,
   folderItemId,
+  homeItemId,
   isFolderVisible,
   isFsItemGone,
   listTrashEntries,
@@ -56,6 +66,34 @@ export function DolphinApp({ content }: DolphinAppProps) {
     if (target !== folder) openFolder(target);
   }, [folder, trashedIds, destroyedIds, openFolder]);
 
+  // Home's contents (files *and* the kali.konsole launcher) come from the
+  // same list the desktop renders (see home-items.ts) — every other folder
+  // is a plain, Kate-openable file listing. Home's plain .txt files default
+  // to Leafpad instead, same as the desktop shortcuts.
+  const fileEntries: DolphinEntry[] =
+    folder === "root"
+      ? listHomeItems().map((item) => ({
+          id: homeItemId(item),
+          label: item.name,
+          icon: (item.kind === "konsole"
+            ? "terminal"
+            : item.fileRef.kind === "text-file"
+              ? "text-file"
+              : "kate") as IconId,
+          onOpen: () =>
+            item.kind === "konsole"
+              ? openTerminalWithCommand(item.command)
+              : item.fileRef.kind === "text-file"
+                ? openLeafpadWithFile(item.fileRef)
+                : openKateWithFile(item.fileRef),
+        }))
+      : listDolphinFiles(content)[folder].map((file) => ({
+          id: fileItemIdForRef(file.fileRef),
+          label: file.name,
+          icon: "kate" as IconId,
+          onOpen: () => openKateWithFile(file.fileRef),
+        }));
+
   const entries: DolphinEntry[] = inTrash
     ? listTrashEntries(fsState)
     : [
@@ -67,17 +105,12 @@ export function DolphinApp({ content }: DolphinAppProps) {
             icon: (subFolder === "trash" ? "trash" : "documents") as IconId,
             onOpen: () => openFolder(subFolder),
           })),
-        ...listDolphinFiles(content)[folder]
-          .map((file) => ({
-            id: fileItemIdForRef(file.fileRef),
-            label: file.name,
-            icon: "kate" as IconId,
-            onOpen: () => openKateWithFile(file.fileRef),
-          }))
-          .filter((entry) => !isFsItemGone(entry.id, fsState)),
+        ...fileEntries.filter((entry) => !isFsItemGone(entry.id, fsState)),
       ];
 
   const breadcrumb = getDolphinBreadcrumb(folder);
+  const places = DOLPHIN_PLACES.filter((place) => isFolderVisible(place.folder, fsState));
+  const activePlace = activeDolphinPlace(folder);
 
   const {
     containerRef,
@@ -181,43 +214,67 @@ export function DolphinApp({ content }: DolphinAppProps) {
         ))}
       </div>
 
-      <div
-        ref={containerRef}
-        {...surfaceProps}
-        className="relative flex-1 overflow-y-auto p-3 select-none outline-none"
-      >
-        <div className="grid grid-cols-4 gap-3">
-          {entries.map((entry) => (
+      <div className="flex min-h-0 flex-1">
+        <nav
+          aria-label="Places"
+          className="w-40 shrink-0 overflow-y-auto border-r border-white/10 py-2"
+        >
+          <p className="px-3 pb-1 text-[10px] tracking-wide text-cyan-100/40 uppercase">Places</p>
+          {places.map((place) => (
             <button
-              key={entry.id}
+              key={place.folder}
               type="button"
-              {...itemProps(entry.id)}
-              className="flex flex-col items-center gap-1 rounded p-2 hover:bg-white/10"
+              aria-current={place.folder === activePlace ? "page" : undefined}
+              onClick={() => openFolder(place.folder)}
+              className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-xs hover:bg-white/10"
               style={
-                isSelected(entry.id)
-                  ? { backgroundColor: accentRgba(0.3), outline: `1px solid ${accentRgba(0.7)}` }
-                  : undefined
+                place.folder === activePlace ? { backgroundColor: accentRgba(0.22) } : undefined
               }
             >
-              <AppIcon id={entry.icon} className="h-8 w-8" />
-              <span className="truncate text-xs">{entry.label}</span>
+              <AppIcon id={place.icon} className="h-4 w-4 shrink-0" />
+              <span className="truncate">{place.label}</span>
             </button>
           ))}
+        </nav>
+
+        <div
+          ref={containerRef}
+          {...surfaceProps}
+          className="relative flex-1 overflow-y-auto p-3 select-none outline-none"
+        >
+          <div className="grid grid-cols-4 gap-3">
+            {entries.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                {...itemProps(entry.id)}
+                className="flex flex-col items-center gap-1 rounded p-2 hover:bg-white/10"
+                style={
+                  isSelected(entry.id)
+                    ? { backgroundColor: accentRgba(0.18), outline: `1px solid ${accentRgba(0.5)}` }
+                    : undefined
+                }
+              >
+                <AppIcon id={entry.icon} className="h-8 w-8" />
+                <span className="truncate text-xs">{entry.label}</span>
+              </button>
+            ))}
+          </div>
+          {entries.length === 0 && (
+            <p className="text-xs text-cyan-100/40">
+              {inTrash ? "Trash is empty." : "This folder is empty."}
+            </p>
+          )}
+          <RubberBand band={band} />
+          {contextMenu && (
+            <SelectionContextMenu
+              x={contextMenu.x}
+              y={contextMenu.y}
+              entries={menuEntries}
+              onClose={closeContextMenu}
+            />
+          )}
         </div>
-        {entries.length === 0 && (
-          <p className="text-xs text-cyan-100/40">
-            {inTrash ? "Trash is empty." : "This folder is empty."}
-          </p>
-        )}
-        <RubberBand band={band} />
-        {contextMenu && (
-          <SelectionContextMenu
-            x={contextMenu.x}
-            y={contextMenu.y}
-            entries={menuEntries}
-            onClose={closeContextMenu}
-          />
-        )}
       </div>
     </div>
   );

@@ -1,5 +1,5 @@
 import type { SiteContent } from "@/lib/content/types";
-import { KALI_BANNER_LINES } from "./kali-banner";
+import { resolveTextFile } from "./text-files";
 
 export interface CommandResult {
   output: string[];
@@ -20,6 +20,7 @@ const HELP_TEXT = [
   "  ls projects/     - list projects",
   "  cat resume.txt   - print the resume",
   "  cat kali.txt     - print the Kali banner",
+  "  cat romhenri.txt - print the romhenri banner",
   "  clear            - clear the terminal",
   "  help             - show this message",
   "  sudo timeshift --restore",
@@ -37,7 +38,9 @@ const TIMESHIFT_OUTPUT = [
 
 /**
  * The Terminal app's fixed command set (see SPEC.md — no shell parsing,
- * no virtual filesystem, just these exact strings). Kept separate from the
+ * just these exact strings), except `cat`: it's a real filename → content
+ * lookup (see text-files.ts's resolveTextFile), so reading a new text file
+ * never means adding a new command branch here. Kept separate from the
  * Terminal component so the command → output mapping is independently
  * testable without rendering anything.
  */
@@ -46,9 +49,13 @@ export function runTerminalCommand(rawInput: string, content: SiteContent): Comm
 
   if (command === "") return { output: [] };
   if (command === "whoami") return { output: ["root"] };
-  if (command === "cat about.txt") return { output: content.about.body.split("\n") };
-  if (command === "cat resume.txt") return { output: content.resume.body.split("\n") };
-  if (command === "cat kali.txt") return { output: KALI_BANNER_LINES };
+  if (command.startsWith("cat ")) {
+    const filename = command.slice("cat ".length).trim();
+    const fileLines = resolveTextFile(filename, content);
+    return fileLines
+      ? { output: fileLines }
+      : { output: [`cat: ${filename}: No such file or directory`] };
+  }
   if (command === "ls projects/") {
     return { output: [content.projects.map((project) => `${project.slug}.md`).join("  ")] };
   }

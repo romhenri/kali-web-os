@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { resolveKateFile } from "./kate-file";
+import {
+  isSameKateFile,
+  KATE_FOLDERS,
+  kateFolderOf,
+  listKateDocuments,
+  resolveKateFile,
+} from "./kate-file";
 import type { SiteContent } from "@/lib/content/types";
 
 const content: SiteContent = {
@@ -45,5 +51,113 @@ describe("resolveKateFile", () => {
       filename: "projects/missing.md",
       body: "File not found.",
     });
+  });
+
+  it("resolves a static text file by filename, joining its lines with newlines", () => {
+    const resolved = resolveKateFile(content, { kind: "text-file", filename: "kali.txt" });
+    expect(resolved.filename).toBe("kali.txt");
+    expect(resolved.body.split("\n").length).toBeGreaterThan(1);
+  });
+
+  it("falls back gracefully for an unknown text file", () => {
+    expect(resolveKateFile(content, { kind: "text-file", filename: "nope.txt" })).toEqual({
+      filename: "nope.txt",
+      body: "File not found.",
+    });
+  });
+});
+
+describe("isSameKateFile", () => {
+  it("matches refs of the same kind pointing at the same entry", () => {
+    expect(isSameKateFile({ kind: "about" }, { kind: "about" })).toBe(true);
+    expect(
+      isSameKateFile({ kind: "project", slug: "alpha" }, { kind: "project", slug: "alpha" }),
+    ).toBe(true);
+    expect(
+      isSameKateFile(
+        { kind: "text-file", filename: "kali.txt" },
+        { kind: "text-file", filename: "kali.txt" },
+      ),
+    ).toBe(true);
+  });
+
+  it("separates different kinds, slugs, and filenames", () => {
+    expect(isSameKateFile({ kind: "about" }, { kind: "resume" })).toBe(false);
+    expect(
+      isSameKateFile({ kind: "project", slug: "alpha" }, { kind: "project", slug: "beta" }),
+    ).toBe(false);
+    expect(
+      isSameKateFile({ kind: "project", slug: "alpha" }, { kind: "experience", slug: "alpha" }),
+    ).toBe(false);
+    expect(
+      isSameKateFile(
+        { kind: "text-file", filename: "kali.txt" },
+        { kind: "text-file", filename: "romhenri.txt" },
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("kateFolderOf", () => {
+  it("places each document in the folder Dolphin lists it in", () => {
+    expect(kateFolderOf({ kind: "resume" })).toBe("documents");
+    expect(kateFolderOf({ kind: "project", slug: "alpha" })).toBe("projects");
+    expect(kateFolderOf({ kind: "experience", slug: "role-one" })).toBe("experience");
+    expect(kateFolderOf({ kind: "text-file", filename: "kali.txt" })).toBe("root");
+  });
+
+  it("counts about.md — which has no file on disk — as living in Home", () => {
+    expect(kateFolderOf({ kind: "about" })).toBe("root");
+  });
+
+  it("never returns a folder Kate cannot be opened on", () => {
+    for (const file of [
+      { kind: "about" },
+      { kind: "resume" },
+      { kind: "project", slug: "alpha" },
+      { kind: "experience", slug: "role-one" },
+      { kind: "text-file", filename: "kali.txt" },
+    ] as const) {
+      expect(KATE_FOLDERS).toContain(kateFolderOf(file));
+    }
+  });
+});
+
+describe("listKateDocuments", () => {
+  it("lists about.md then the files that live in Home", () => {
+    expect(listKateDocuments(content, "root").map((document) => document.name)).toEqual([
+      "about.md",
+      "kali.txt",
+      "romhenri.txt",
+    ]);
+  });
+
+  it("lists only the documents of the folder it is given", () => {
+    expect(listKateDocuments(content, "documents")).toEqual([
+      { name: "resume.md", ref: { kind: "resume" } },
+    ]);
+    expect(listKateDocuments(content, "projects")).toEqual([
+      { name: "alpha.md", ref: { kind: "project", slug: "alpha" } },
+    ]);
+    expect(listKateDocuments(content, "experience")).toEqual([
+      { name: "role-one.md", ref: { kind: "experience", slug: "role-one" } },
+    ]);
+  });
+
+  it("lists every document under the folder kateFolderOf assigns it", () => {
+    for (const folder of KATE_FOLDERS) {
+      for (const document of listKateDocuments(content, folder)) {
+        expect(kateFolderOf(document.ref)).toBe(folder);
+      }
+    }
+  });
+
+  it("names every row exactly as resolveKateFile names the file it opens", () => {
+    for (const folder of KATE_FOLDERS) {
+      for (const document of listKateDocuments(content, folder)) {
+        const { filename } = resolveKateFile(content, document.ref);
+        expect(document.name).toBe(filename.split("/").at(-1));
+      }
+    }
   });
 });

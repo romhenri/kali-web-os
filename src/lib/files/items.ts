@@ -1,16 +1,28 @@
 import { DOLPHIN_FOLDER_TREE, type DolphinFileRef, type DolphinFolder } from "@/lib/apps/dolphin-files";
+import type { HomeItem } from "@/lib/apps/home-items";
 import type { IconId } from "@/lib/icons/registry";
 
 /**
  * Identity scheme for everything the selection system can trash. Desktop
- * shortcuts and Dolphin folders are *distinct* items even when they share a
- * name — trashing the "Documents" desktop shortcut only removes the shortcut,
- * not the folder Dolphin browses (and vice versa), matching how a real
- * desktop treats a shortcut and its target.
+ * *bookmarks* (Home/Documents/Trash) and the Dolphin folders they open are
+ * distinct items even when they share a name — trashing the "Documents"
+ * bookmark only removes the bookmark, not the folder Dolphin browses (and
+ * vice versa). Root-level *files* (kali.txt, romhenri.txt) work the other
+ * way: the desktop icon and the Dolphin Home-folder entry are the exact
+ * same FileItemId (see fileItemIdForRef) — the homescreen just renders
+ * whatever's in Home, so there's nothing separate to trash.
  */
-export type DesktopItemId = "desktop:home" | "desktop:documents" | "desktop:trash" | "desktop:kali-txt";
+export type DesktopItemId =
+  | "desktop:home"
+  | "desktop:documents"
+  | "desktop:trash"
+  | "desktop:kali-konsole";
 export type FolderItemId = `folder:${Exclude<DolphinFolder, "root">}`;
-export type FileItemId = "file:resume" | `file:project:${string}` | `file:experience:${string}`;
+export type FileItemId =
+  | "file:resume"
+  | `file:project:${string}`
+  | `file:experience:${string}`
+  | `file:text:${string}`;
 export type FsItemId = DesktopItemId | FolderItemId | FileItemId;
 
 /**
@@ -30,7 +42,18 @@ export const EMPTY_FS_STATE: FsState = { trashedIds: [], destroyedIds: [] };
 /** The trashable item standing for a file Dolphin lists. */
 export function fileItemIdForRef(ref: DolphinFileRef): FileItemId {
   if (ref.kind === "resume") return "file:resume";
+  if (ref.kind === "text-file") return `file:text:${ref.filename}`;
   return ref.kind === "project" ? `file:project:${ref.slug}` : `file:experience:${ref.slug}`;
+}
+
+/**
+ * The trashable item standing for something listed in Home (see
+ * home-items.ts) — a file resolves through the same scheme as any other
+ * Dolphin-listed file; kali.konsole is a fixed id since it's a one-off,
+ * not a generalizable shortcut-creation feature.
+ */
+export function homeItemId(item: HomeItem): FsItemId {
+  return item.kind === "file" ? fileItemIdForRef(item.fileRef) : "desktop:kali-konsole";
 }
 
 /** The trashable item standing for a Dolphin folder; root (Home) has none and can never be gone. */
@@ -42,7 +65,8 @@ export function folderItemId(folder: DolphinFolder): FolderItemId | null {
  * Containment ancestry, derived from the same DOLPHIN_FOLDER_TREE Dolphin
  * navigates — a folder's parent item is its tree parent (null once the parent
  * is root), a file's parent is the folder that lists it, and desktop
- * shortcuts float free at the top level.
+ * shortcuts float free at the top level. Text files live directly in root
+ * (Home), which has no FolderItemId of its own, so they're parent-less too.
  */
 export function fsItemParent(id: FsItemId): FsItemId | null {
   if (id.startsWith("folder:")) {
@@ -93,10 +117,11 @@ function trashLabel(id: FsItemId): string {
   if (id === "desktop:home") return "Home";
   if (id === "desktop:documents") return "Documents";
   if (id === "desktop:trash") return "Trash";
-  if (id === "desktop:kali-txt") return "kali.txt";
+  if (id === "desktop:kali-konsole") return "kali.konsole";
   if (id === "file:resume") return "resume.pdf";
   if (id.startsWith("file:project:")) return `${id.slice("file:project:".length)}.md`;
   if (id.startsWith("file:experience:")) return `${id.slice("file:experience:".length)}.md`;
+  if (id.startsWith("file:text:")) return id.slice("file:text:".length);
   const folder = id.slice("folder:".length) as Exclude<DolphinFolder, "root">;
   return DOLPHIN_FOLDER_TREE[folder].label;
 }
@@ -104,8 +129,9 @@ function trashLabel(id: FsItemId): string {
 function trashIcon(id: FsItemId): IconId {
   if (id === "desktop:home") return "home";
   if (id === "desktop:trash") return "trash";
-  if (id === "desktop:kali-txt") return "terminal";
+  if (id === "desktop:kali-konsole") return "terminal";
   if (id === "desktop:documents" || id.startsWith("folder:")) return "documents";
+  if (id.startsWith("file:text:")) return "text-file";
   return "kate";
 }
 
