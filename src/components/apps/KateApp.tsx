@@ -37,8 +37,9 @@ export function KateApp({ content }: KateAppProps) {
   const openFile = useKateStore((state) => state.openFile);
   const trashedIds = useFilesStore((state) => state.trashedIds);
   const destroyedIds = useFilesStore((state) => state.destroyedIds);
+  const movedIds = useFilesStore((state) => state.movedIds);
 
-  const fsState: FsState = { trashedIds, destroyedIds };
+  const fsState: FsState = { trashedIds, destroyedIds, movedIds };
 
   // A trashed file drops out of the listing, same as in Dolphin — about.md
   // has no file on disk to trash. An already-open document stays in the
@@ -54,10 +55,10 @@ export function KateApp({ content }: KateAppProps) {
   // window scoped to somewhere that no longer exists, so it falls back to
   // asking for a folder again rather than listing a dead one.
   useEffect(() => {
-    if (currentFolder && !isFolderVisible(currentFolder, { trashedIds, destroyedIds })) {
+    if (currentFolder && !isFolderVisible(currentFolder, { trashedIds, destroyedIds, movedIds })) {
       closeFolder();
     }
-  }, [currentFolder, trashedIds, destroyedIds, closeFolder]);
+  }, [currentFolder, trashedIds, destroyedIds, movedIds, closeFolder]);
 
   function chooseFolder(folder: KateFolder) {
     // Opening a folder lands on its first document, so choosing one shows

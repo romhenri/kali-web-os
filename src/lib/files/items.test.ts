@@ -71,6 +71,41 @@ describe("fsItemParent", () => {
     expect(fsItemParent("desktop:home")).toBeNull();
     expect(fsItemParent("desktop:kali-konsole")).toBeNull();
   });
+
+  it("returns the override folder's item id when an item has been moved", () => {
+    expect(fsItemParent("file:resume", state({ movedIds: { "file:resume": "projects" } }))).toBe(
+      "folder:projects",
+    );
+  });
+
+  it("returns null when an item is moved to root — Home has no FolderItemId", () => {
+    expect(
+      fsItemParent("file:project:alpha", state({ movedIds: { "file:project:alpha": "root" } })),
+    ).toBeNull();
+  });
+
+  it("re-parents a moved folder under its override, not its static tree parent", () => {
+    expect(fsItemParent("folder:experience", state({ movedIds: { "folder:experience": "projects" } }))).toBe(
+      "folder:projects",
+    );
+  });
+
+  it("falls back to the static tree when there is no override or no state", () => {
+    expect(fsItemParent("file:resume")).toBe("folder:documents");
+    expect(fsItemParent("file:resume", EMPTY_FS_STATE)).toBe("folder:documents");
+  });
+});
+
+describe("isFsItemGone through moves", () => {
+  it("an item moved into a trashed folder is gone", () => {
+    const moved = state({ trashedIds: ["folder:projects"], movedIds: { "file:resume": "projects" } });
+    expect(isFsItemGone("file:resume", moved)).toBe(true);
+  });
+
+  it("an item moved out of a trashed folder is present again", () => {
+    const moved = state({ trashedIds: ["folder:documents"], movedIds: { "file:resume": "root" } });
+    expect(isFsItemGone("file:resume", moved)).toBe(false);
+  });
 });
 
 describe("isFsItemGone", () => {

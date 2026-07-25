@@ -60,7 +60,7 @@ export function Desktop({ content }: DesktopProps) {
       <FilesHydration />
       <ClipboardCapture />
       <WindowManagerKeyboard />
-      <DesktopIconGrid />
+      <DesktopIconGrid content={content} />
       <WindowsLayer content={content} />
       <Taskbar launcherSlot={<ApplicationLauncher />} />
     </div>

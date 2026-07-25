@@ -4,16 +4,23 @@ import { AppIcon } from "@/components/icons";
 import { RubberBand } from "@/components/selection/RubberBand";
 import { SelectionContextMenu, type ContextMenuEntry } from "@/components/selection/SelectionContextMenu";
 import { useIconSurface } from "@/components/selection/useIconSurface";
-import type { DolphinFolder } from "@/lib/apps/dolphin-files";
+import { type DolphinFolder } from "@/lib/apps/dolphin-files";
 import { openDolphinAt } from "@/lib/apps/dolphin-store";
-import { listHomeItems, type HomeItem } from "@/lib/apps/home-items";
+import { type HomeItem } from "@/lib/apps/home-items";
 import { openKateWithFile } from "@/lib/apps/kate-store";
 import { openLeafpadWithFile } from "@/lib/apps/leafpad-store";
 import { openTerminalWithCommand } from "@/lib/apps/terminal-store";
-import { homeItemId, isFsItemGone, type FsItemId } from "@/lib/files/items";
+import type { SiteContent } from "@/lib/content/types";
+import { resolveHomeItems } from "@/lib/files/contents";
+import { homeItemId, isFsItemGone, type FsItemId, type FsState } from "@/lib/files/items";
+import { folderLabel, isMovable, sharedMoveDestinations } from "@/lib/files/move";
 import { useFilesStore } from "@/lib/files/store";
 import type { IconId } from "@/lib/icons/registry";
 import { accentRgba } from "@/lib/settings/accents";
+
+interface DesktopIconGridProps {
+  content: SiteContent;
+}
 
 interface DolphinShortcut {
   kind: "dolphin";
@@ -49,8 +56,8 @@ const FOLDER_SHORTCUTS: DolphinShortcut[] = [
  * Dolphin's Home view renders, so the two can never show something the
  * other doesn't (or trash one without trashing the other).
  */
-function homeShortcuts(): HomeShortcut[] {
-  return listHomeItems().map((item) => ({
+function homeShortcuts(content: SiteContent, state: FsState): HomeShortcut[] {
+  return resolveHomeItems(content, state).map((item) => ({
     kind: "home",
     id: homeItemId(item),
     icon:
@@ -74,13 +81,15 @@ function openShortcut(shortcut: DesktopShortcut) {
   }
 }
 
-export function DesktopIconGrid() {
+export function DesktopIconGrid({ content }: DesktopIconGridProps) {
   const trashedIds = useFilesStore((state) => state.trashedIds);
   const destroyedIds = useFilesStore((state) => state.destroyedIds);
+  const movedIds = useFilesStore((state) => state.movedIds);
   const moveToTrash = useFilesStore((state) => state.moveToTrash);
-  const fsState = { trashedIds, destroyedIds };
+  const move = useFilesStore((state) => state.move);
+  const fsState = { trashedIds, destroyedIds, movedIds };
 
-  const allShortcuts: DesktopShortcut[] = [...FOLDER_SHORTCUTS, ...homeShortcuts()];
+  const allShortcuts: DesktopShortcut[] = [...FOLDER_SHORTCUTS, ...homeShortcuts(content, fsState)];
   const shortcuts = allShortcuts.filter((shortcut) => !isFsItemGone(shortcut.id, fsState));
 
   const {
@@ -103,6 +112,20 @@ export function DesktopIconGrid() {
     onTrash: (ids) => moveToTrash(ids as FsItemId[]),
   });
 
+  // "Move to ▸" — the destinations valid for every selected desktop file.
+  // Locked shortcuts (Home/Documents/Trash) aren't movable, so a selection
+  // that includes one offers no shared destinations and the entry disables.
+  function moveSubmenu(targetIds: FsItemId[]): ContextMenuEntry[] {
+    const movable = targetIds.filter(isMovable);
+    return sharedMoveDestinations(targetIds, fsState).map((dest) => ({
+      label: folderLabel(dest),
+      onSelect: () => {
+        move(movable, dest);
+        clearSelection();
+      },
+    }));
+  }
+
   const menuEntries: ContextMenuEntry[] =
     contextMenu && contextMenu.targetIds.length > 0
       ? [
@@ -116,6 +139,10 @@ export function DesktopIconGrid() {
               clearSelection();
             },
           },
+          (() => {
+            const submenu = moveSubmenu(contextMenu.targetIds as FsItemId[]);
+            return { label: "Move to", submenu, disabled: submenu.length === 0 };
+          })(),
           {
             label: "Move to Trash",
             onSelect: () => {

@@ -35,9 +35,19 @@ export type FsItemId = DesktopItemId | FolderItemId | FileItemId;
 export interface FsState {
   trashedIds: FsItemId[];
   destroyedIds: FsItemId[];
+  /**
+   * The move overlay: item id → the folder it now lives in, overriding the
+   * baseline location `fsItemParent` would otherwise derive from the static
+   * tree. Only *deviations* are stored — an item at its baseline location has
+   * no entry here (see the files store's `move`, which deletes the key when a
+   * move lands an item back where the baseline already puts it). This is the
+   * third kind of logical-virtual-storage deviation, alongside trash/destroy;
+   * see STORAGE.md.
+   */
+  movedIds: Partial<Record<FsItemId, DolphinFolder>>;
 }
 
-export const EMPTY_FS_STATE: FsState = { trashedIds: [], destroyedIds: [] };
+export const EMPTY_FS_STATE: FsState = { trashedIds: [], destroyedIds: [], movedIds: {} };
 
 /** The trashable item standing for a file Dolphin lists. */
 export function fileItemIdForRef(ref: DolphinFileRef): FileItemId {
@@ -68,7 +78,12 @@ export function folderItemId(folder: DolphinFolder): FolderItemId | null {
  * shortcuts float free at the top level. Text files live directly in root
  * (Home), which has no FolderItemId of its own, so they're parent-less too.
  */
-export function fsItemParent(id: FsItemId): FsItemId | null {
+export function fsItemParent(id: FsItemId, state?: FsState): FsItemId | null {
+  // A move overlay wins over the static tree: the item now hangs under the
+  // folder it was moved into (null when that folder is root/Home).
+  const movedTo = state?.movedIds[id];
+  if (movedTo !== undefined) return folderItemId(movedTo);
+
   if (id.startsWith("folder:")) {
     const folder = id.slice("folder:".length) as Exclude<DolphinFolder, "root">;
     return folderItemId(DOLPHIN_FOLDER_TREE[folder].parent ?? "root");
@@ -81,10 +96,15 @@ export function fsItemParent(id: FsItemId): FsItemId | null {
 
 /** True when the item — or any folder containing it — is trashed or destroyed. */
 export function isFsItemGone(id: FsItemId, state: FsState): boolean {
+  // `seen` guards against a corrupted move overlay forming a parent cycle:
+  // writes are cycle-checked (see canMoveInto), but a hand-edited localStorage
+  // shouldn't be able to hang the walk.
+  const seen = new Set<FsItemId>();
   let current: FsItemId | null = id;
-  while (current) {
+  while (current && !seen.has(current)) {
     if (state.trashedIds.includes(current) || state.destroyedIds.includes(current)) return true;
-    current = fsItemParent(current);
+    seen.add(current);
+    current = fsItemParent(current, state);
   }
   return false;
 }
@@ -95,14 +115,29 @@ export function isFolderVisible(folder: DolphinFolder, state: FsState): boolean 
 }
 
 /**
+ * A folder's parent after the move overlay is applied — the folder it was
+ * moved into, else its static tree parent. Movable folders (projects,
+ * experience, future folders) can be re-parented, so containment questions
+ * must resolve through this rather than DOLPHIN_FOLDER_TREE directly.
+ */
+export function effectiveFolderParent(folder: DolphinFolder, state: FsState): DolphinFolder | null {
+  const id = folderItemId(folder);
+  const movedTo = id ? state.movedIds[id] : undefined;
+  if (movedTo !== undefined) return movedTo;
+  return DOLPHIN_FOLDER_TREE[folder].parent;
+}
+
+/**
  * Where a Dolphin window lands when the folder it's viewing (or one of that
  * folder's ancestors) gets trashed: the closest ancestor that still exists,
  * bottoming out at root, which is undeletable.
  */
 export function nearestVisibleFolder(folder: DolphinFolder, state: FsState): DolphinFolder {
+  const seen = new Set<DolphinFolder>();
   let current: DolphinFolder = folder;
-  while (!isFolderVisible(current, state)) {
-    current = DOLPHIN_FOLDER_TREE[current].parent ?? "root";
+  while (!isFolderVisible(current, state) && !seen.has(current)) {
+    seen.add(current);
+    current = effectiveFolderParent(current, state) ?? "root";
   }
   return current;
 }
@@ -137,10 +172,12 @@ function trashIcon(id: FsItemId): IconId {
 
 /** True when a folder above the item is permanently gone, making the item unrecoverable. */
 function hasDestroyedAncestor(id: FsItemId, state: FsState): boolean {
-  let current = fsItemParent(id);
-  while (current) {
+  const seen = new Set<FsItemId>();
+  let current = fsItemParent(id, state);
+  while (current && !seen.has(current)) {
     if (state.destroyedIds.includes(current)) return true;
-    current = fsItemParent(current);
+    seen.add(current);
+    current = fsItemParent(current, state);
   }
   return false;
 }
