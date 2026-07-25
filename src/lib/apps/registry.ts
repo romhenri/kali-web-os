@@ -24,6 +24,8 @@ export interface AppDefinition {
   title: string;
   icon: IconId;
   category: KaliCategory;
+  /** Apps with no real relation to cybersecurity (a browser, a media player, ...) — surfaced in the Launcher's "Common" tab alongside their pentest-phase category. */
+  common?: boolean;
 }
 
 /**
@@ -33,12 +35,6 @@ export interface AppDefinition {
  * addressable by the Taskbar.
  */
 export const APP_DEFINITIONS: AppDefinition[] = [
-  {
-    id: "placeholder",
-    title: "Placeholder Window",
-    icon: "placeholder",
-    category: "Information Gathering",
-  },
   {
     id: "terminal",
     title: "Konsole",
@@ -52,6 +48,12 @@ export const APP_DEFINITIONS: AppDefinition[] = [
     category: "Reporting Tools",
   },
   {
+    id: "leafpad",
+    title: "Leafpad",
+    icon: "leafpad",
+    category: "Reporting Tools",
+  },
+  {
     id: "dolphin",
     title: "Dolphin",
     icon: "dolphin",
@@ -62,6 +64,7 @@ export const APP_DEFINITIONS: AppDefinition[] = [
     title: "Firefox ESR",
     icon: "firefox",
     category: "Web Application Analysis",
+    common: true,
   },
   {
     id: "wireshark",
@@ -74,6 +77,32 @@ export const APP_DEFINITIONS: AppDefinition[] = [
     title: "Metasploit",
     icon: "metasploit",
     category: "Exploitation Tools",
+  },
+  {
+    id: "sqlmap",
+    title: "sqlmap",
+    icon: "sqlmap",
+    category: "Vulnerability Analysis",
+  },
+  {
+    id: "john",
+    title: "John the Ripper",
+    icon: "john",
+    category: "Password Attacks",
+  },
+  {
+    id: "calculator",
+    title: "KCalc",
+    icon: "calculator",
+    category: "Reporting Tools",
+    common: true,
+  },
+  {
+    id: "calendar",
+    title: "Calendar",
+    icon: "calendar",
+    category: "Reporting Tools",
+    common: true,
   },
   {
     id: "settings",
@@ -89,6 +118,10 @@ export function getAppDefinition(id: AppId): AppDefinition | undefined {
 
 export function getAppDefinitionsByCategory(category: KaliCategory): AppDefinition[] {
   return APP_DEFINITIONS.filter((app) => app.category === category);
+}
+
+export function getCommonAppDefinitions(): AppDefinition[] {
+  return APP_DEFINITIONS.filter((app) => app.common);
 }
 
 export function filterAppDefinitions(query: string): AppDefinition[] {

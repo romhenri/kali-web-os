@@ -5,7 +5,12 @@ export type AppId =
   | "dolphin"
   | "wireshark"
   | "metasploit"
+  | "sqlmap"
+  | "john"
   | "kate"
+  | "leafpad"
+  | "calculator"
+  | "calendar"
   | "settings";
 
 export const ALL_APP_IDS: AppId[] = [
@@ -15,7 +20,12 @@ export const ALL_APP_IDS: AppId[] = [
   "dolphin",
   "wireshark",
   "metasploit",
+  "sqlmap",
+  "john",
   "kate",
+  "leafpad",
+  "calculator",
+  "calendar",
   "settings",
 ];
 
