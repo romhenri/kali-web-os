@@ -41,7 +41,13 @@ export function Taskbar({ launcherSlot }: TaskbarProps) {
   return (
     <div
       style={{ borderTopColor: accentRgba(0.2) }}
-      className="absolute right-0 bottom-0 left-0 z-40 flex h-10 items-center justify-between border-t bg-[#111319]/95 px-2 backdrop-blur"
+      // z-index here creates a stacking context, so it caps every descendant
+      // (including the Application Launcher menu) at this layer no matter
+      // what z-index they set individually. The window-manager store keeps
+      // window z-indexes compacted into a dense 1..N range (N = open windows),
+      // so they can never climb into this layer — guaranteeing the taskbar and
+      // its launcher always render above every window.
+      className="absolute right-0 bottom-0 left-0 z-[1000] flex h-10 items-center justify-between border-t bg-[#111319]/95 px-2 backdrop-blur"
     >
       <div className="flex items-center gap-2">
         {launcherSlot}

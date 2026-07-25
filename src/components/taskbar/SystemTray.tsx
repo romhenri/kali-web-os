@@ -1,36 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
-function formatTime(date: Date): string {
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
+import { Settings } from "lucide-react";
+import { useWindowManagerStore } from "@/lib/window-manager/store";
+import { ClipboardTray } from "./ClipboardTray";
+import { TimeTray } from "./TimeTray";
+import { TRAY_ICON_BUTTON_CLASS } from "./trayStyles";
+import { VolumeTray } from "./VolumeTray";
+import { WifiTray } from "./WifiTray";
 
 export function SystemTray() {
-  const [now, setNow] = useState<Date | null>(null);
-
-  useEffect(() => {
-    // The clock reads the platform clock (an external system); it can only
-    // be known client-side, so the initial render intentionally shows blank.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(id);
-  }, []);
+  const openWindow = useWindowManagerStore((state) => state.openWindow);
 
   return (
     <div className="flex items-center gap-3 px-3 text-xs text-cyan-100/80">
-      {/* Decorative only — no real volume/network/battery state to read in a browser tab. */}
-      <span aria-hidden title="Volume">
-        🔊
-      </span>
-      <span aria-hidden title="Wi-Fi">
-        📶
-      </span>
-      <span aria-hidden title="Battery">
-        🔋
-      </span>
-      <span className="tabular-nums">{now ? formatTime(now) : ""}</span>
+      <ClipboardTray />
+      <WifiTray />
+      <VolumeTray />
+      <TimeTray />
+      <button
+        type="button"
+        onClick={() => openWindow("settings")}
+        aria-label="Settings"
+        title="Settings"
+        className={TRAY_ICON_BUTTON_CLASS}
+      >
+        <Settings className="h-4 w-4" />
+      </button>
     </div>
   );
 }
