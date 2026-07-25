@@ -2,7 +2,7 @@
 
 | App | Status | Details |
 |---|---|---|
-| Konsole (Terminal) | Implemented | `whoami`, `cat <file>`, `ls projects/`, `open`/`close <app>` (drive the window manager), `code <file>` (open in Kate), `theme accent`/`theme wallpaper` (drive Settings), `neofetch` (live stats), `date`, `echo`, `pwd`, `cowsay`, `clear`, `help`, `sudo timeshift --restore` (factory-resets trashed/destroyed files). Pure engine reads a live-state context and returns typed effects the UI dispatches — full catalog + design in `SHELL.md` |
+| Konsole (Terminal) | Implemented | `whoami`, `cat <file>`, `ls [folder]` (any folder in the tree), `open`/`close <app>` (drive the window manager), `code <file>` (open in Kate), `theme accent`/`theme wallpaper` (drive Settings), `neofetch` (live stats), `date`, `echo`, `pwd`, `cowsay`, `clear`, `help`, `sudo timeshift --restore` (factory-resets trashed/destroyed files). Pure engine reads a live-state context and returns typed effects the UI dispatches — full catalog + design in `SHELL.md` |
 | Dolphin | Implemented | Real folder tree (Home/Documents/Trash/projects/experience) backed by site content; full selection system (rubber-band, Ctrl/Shift-click, keyboard nav); trash/restore/empty-trash/permanent-delete; jumps to nearest surviving ancestor if its open folder is deleted |
 | Kate | Implemented | Renders real about/resume/project/experience/text-file content with heading/list/code-fence/text line highlighting |
 | Leafpad | Implemented | Second editor over the same content (about/resume/project/experience/text files) via a dedicated `leafpad-store`; same line-level Markdown highlighting as Kate, with a filename header |

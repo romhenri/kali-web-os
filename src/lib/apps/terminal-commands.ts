@@ -4,6 +4,8 @@ import type { KateFileRef } from "./kate-store";
 import { ACCENT_COLORS, ACCENTS, type AccentColor } from "@/lib/settings/accents";
 import { WALLPAPER_IDS, WALLPAPERS, type WallpaperId } from "@/lib/settings/wallpapers";
 import { APP_DEFINITIONS, getAppDefinition } from "./registry";
+import { DOLPHIN_FOLDER_TREE, listDolphinFiles, type DolphinFolder } from "./dolphin-files";
+import { listHomeItems } from "./home-items";
 import { resolveKateFileRef } from "./kate-file";
 import { resolveTextFile } from "./text-files";
 
@@ -50,8 +52,8 @@ export interface CommandContext {
 const HELP_TEXT = [
   "Available commands:",
   "  whoami           - print the current user",
-  "  cat <file>       - print a text file (about.txt, resume.txt, kali.txt, ...)",
-  "  ls projects/     - list projects",
+  "  cat <file>       - print a text file",
+  "  ls [folder]      - list a folder (~, documents, projects, ...)",
   "  open <app>       - open (or focus) an app window",
   "  close <app>      - close an app window",
   "  code <file>      - open a file in Kate",
@@ -87,6 +89,39 @@ function formatDate(now: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   const time = `${pad(now.getUTCHours())}:${pad(now.getUTCMinutes())}:${pad(now.getUTCSeconds())}`;
   return `${WEEKDAYS[now.getUTCDay()]} ${MONTHS[now.getUTCMonth()]} ${pad(now.getUTCDate())} ${time} UTC ${now.getUTCFullYear()}`;
+}
+
+/**
+ * Resolve an `ls` path to a folder in the simulated tree, or null if there is
+ * no such folder. Bare `ls`, `ls ~`, `ls .`, `ls home` all mean Home. Without a
+ * working directory (`cd` isn't implemented yet), a folder is matched by name
+ * anywhere in the tree — so `ls projects/` works without first entering
+ * Documents — using the final path segment.
+ */
+function resolveFolder(pathArg: string): DolphinFolder | null {
+  const segments = pathArg
+    .split("/")
+    .map((segment) => segment.trim().toLowerCase())
+    .filter((segment) => segment !== "" && segment !== "~" && segment !== "." && segment !== "home");
+
+  if (segments.length === 0) return "root";
+
+  const target = segments[segments.length - 1];
+  const folders = Object.keys(DOLPHIN_FOLDER_TREE) as DolphinFolder[];
+  return folders.find((folder) => folder === target) ?? null;
+}
+
+/** A folder's entries: its subfolders (name + `/`) followed by its files. */
+function listFolder(folder: DolphinFolder, content: SiteContent): string[] {
+  const subfolders = DOLPHIN_FOLDER_TREE[folder].subfolders.map((sub) => `${sub}/`);
+  // Home's files (and the kali.konsole launcher) live in home-items, the one
+  // list the desktop and Dolphin's Home view both render; everything else comes
+  // from the content-derived Dolphin listing.
+  const files =
+    folder === "root"
+      ? listHomeItems().map((item) => item.name)
+      : listDolphinFiles(content)[folder].map((file) => file.name);
+  return [...subfolders, ...files];
 }
 
 /** Resolve an app name (its id or its lowercased title) to an AppId, or null. */
@@ -184,8 +219,14 @@ export function runTerminalCommand(rawInput: string, ctx: CommandContext): Comma
       : { output: [`cat: ${filename}: No such file or directory`] };
   }
 
-  if (command === "ls projects/") {
-    return { output: [content.projects.map((project) => `${project.slug}.md`).join("  ")] };
+  if (command === "ls" || command.startsWith("ls ")) {
+    const pathArg = command === "ls" ? "" : command.slice("ls ".length).trim();
+    const folder = resolveFolder(pathArg);
+    if (!folder) {
+      return { output: [`ls: cannot access '${pathArg}': No such file or directory`] };
+    }
+    const entries = listFolder(folder, content);
+    return { output: entries.length > 0 ? [entries.join("  ")] : [] };
   }
 
   if (command === "open" || command === "close") {

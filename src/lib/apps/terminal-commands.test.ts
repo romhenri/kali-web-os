@@ -55,8 +55,38 @@ describe("runTerminalCommand", () => {
     expect(out("cat nope.txt")).toEqual(["cat: nope.txt: No such file or directory"]);
   });
 
-  it("ls projects/ lists every project slug", () => {
-    expect(out("ls projects/")).toEqual(["alpha.md  beta.md"]);
+  describe("ls", () => {
+    it("lists Home (subfolders + home items) for bare ls, ls ~, and ls .", () => {
+      const home = ["documents/  trash/  kali.txt  romhenri.txt  kali.konsole"];
+      expect(out("ls")).toEqual(home);
+      expect(out("ls ~")).toEqual(home);
+      expect(out("ls .")).toEqual(home);
+    });
+
+    it("lists Documents with its subfolders and the resume", () => {
+      expect(out("ls documents")).toEqual(["projects/  experience/  resume.pdf"]);
+    });
+
+    it("lists projects with or without a trailing slash", () => {
+      expect(out("ls projects/")).toEqual(["alpha.md  beta.md"]);
+      expect(out("ls projects")).toEqual(["alpha.md  beta.md"]);
+    });
+
+    it("lists experience entries", () => {
+      expect(out("ls experience")).toEqual(["acme.md"]);
+    });
+
+    it("resolves a folder by the final path segment without a working directory", () => {
+      expect(out("ls documents/projects")).toEqual(["alpha.md  beta.md"]);
+    });
+
+    it("prints nothing for an empty folder", () => {
+      expect(out("ls trash")).toEqual([]);
+    });
+
+    it("reports a folder that does not exist", () => {
+      expect(out("ls nope")).toEqual(["ls: cannot access 'nope': No such file or directory"]);
+    });
   });
 
   it("clear signals the terminal should clear its history", () => {

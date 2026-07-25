@@ -39,7 +39,7 @@ store or the DOM:
 |---|---|---|---|
 | `whoami` | Prints `root` | — | — |
 | `cat <file>` | Prints a text file (`about.txt`, `resume.txt`, `kali.txt`, `romhenri.txt`); unknown → `cat: <file>: No such file or directory` | content | — |
-| `ls projects/` | Lists project slugs as `<slug>.md` | content | — |
+| `ls [folder]` | Lists any folder in the tree — subfolders (`name/`) then files. Bare `ls`/`ls ~`/`ls .` = Home; folders resolve by name (`ls projects`, `ls documents`, `ls trash`), so no `cd` is needed. Unknown → `ls: cannot access '<path>': No such file or directory` | content | — |
 | `open <app>` | Opens/focuses an app window; resolves by app id or title (case-insensitive); unknown → `open: <name>: no such application` | — | `open-app` |
 | `close <app>` | Closes an app window | — | `close-app` |
 | `code <file>` | Opens a file in Kate (about/resume, `projects/<slug>.md`, `experience/<slug>.md`, text files); unknown → `code: <file>: No such file or directory` | content | `open-kate` |
@@ -56,9 +56,10 @@ store or the DOM:
 | `sudo timeshift --restore` | Factory-resets trashed/destroyed desktop icons and Dolphin files | — | `reset-files` |
 | _anything else_ | `bash: <command>: command not found` | — | — |
 
-_Filesystem commands (`ls` for Home, `rm`, and working-directory `cd`) are
-tracked in `.scratch/shell-commands/issues/` and build on this engine — they
-read a files/trash snapshot that will be added to `CommandContext`._
+_`ls` lists the **baseline** folder tree (`dolphin-files.ts` + `home-items.ts`).
+Reflecting live trash/moves, plus `rm` and working-directory `cd`, are tracked
+in `.scratch/shell-commands/issues/` and build on this engine — they read a
+files/trash snapshot that will be added to `CommandContext`._
 
 ## Conventions (see SPEC.md)
 
