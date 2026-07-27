@@ -32,7 +32,7 @@ export function WindowsLayer({ content }: WindowsLayerProps) {
     kate: <KateApp content={content} />,
     leafpad: <LeafpadApp content={content} />,
     dolphin: <DolphinApp content={content} />,
-    firefox: <FirefoxApp content={content} />,
+    firefox: <FirefoxApp />,
     wireshark: <WiresharkApp />,
     metasploit: <MetasploitApp />,
     sqlmap: <SqlmapApp />,
